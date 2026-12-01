@@ -1,7 +1,7 @@
 services:
   veneto:
     build: .
-    image: veneto:1.0.0
+    image: veneto:1.1.0
     container_name: veneto
     restart: unless-stopped
     ports:

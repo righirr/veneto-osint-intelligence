@@ -40,6 +40,8 @@ installed. Without it, DNS falls back to DNS-over-HTTPS (dns.google).
 ## Using it
 - **Search:** type `company.com` (a URL or subdomain is reduced to the registrable domain). The live page shows each phase,
   every source's status and the activity log. *Stop search* keeps what was found so far.
+- **Collection and analysis health:** a 0–100 score of how complete the report is, shown next to the primary domain on the
+  organization page, on the first page of both exports and in the organizations table (see below).
 - **Organization page:** KPIs, secondary domains (with confidence and evidence), leads to review, subdomains (filters:
   resolving only, new only), IP blocks, all resolved IPs, countries, brands, social accounts, per-source results for that search,
   supporting DNS/registration evidence and the search log.
@@ -66,6 +68,24 @@ installed. Without it, DNS falls back to DNS-over-HTTPS (dns.google).
    Only the first two are exported as the company's IP blocks; the rest are listed as context. Countries come from IP geolocation
    (split into company/non-cloud vs. cloud), ccTLDs, RDAP and Wikidata. The segment comes from Wikidata's industry or, failing
    that, a keyword classifier on the home page (English/Portuguese/Spanish).
+
+## Collection and analysis health
+Each search gets a score out of 100 from what its report delivers (`health.py`):
+
+| Report item | Points | How the points are earned |
+|---|---|---|
+| Secondary domains | 15 | 1–2 confirmed: 8 · 3–5: 12 · 6 or more: 15 |
+| Subdomains | 15 | 1–4: 5 · 5–19: 10 · 20 or more: 15 |
+| External IP blocks | 15 | 1 company/related block: 12 · 2 or more: 15 · only third-party networks: 6 |
+| Social networks | 15 | Instagram, LinkedIn and X: 4 each · any other network: 3 |
+| Countries | 10 | 1: 7 · 2 or more: 10 |
+| Brands | 10 | 1–2: 6 · 3 or more: 10 |
+| Business segment | 10 | high confidence: 10 · medium: 7 · low: 4 |
+| Main web page | 5 | the home page was reached |
+| Organization name | 5 | a name was identified |
+
+Colours: **green ≥ 70** (a lot was found and compiled), **amber 40–69** (part of the picture is missing),
+**red < 40** (almost nothing was collected). A search that finds every item scores 90–100.
 
 ## Sources (built in)
 | Source | What it gives | Key |
@@ -114,7 +134,7 @@ login hash, initial password, logs, plugins, custom sources) are in `.gitignore`
 - `sources/`: built-in sources (`ct.py`, `passive.py`, `search.py`, `dnsrec.py`, `web.py`, `registry_src.py`, `ipintel.py`)
 - `net.py`: HTTP, DNS (`dig`/DoH), domain and IP helpers, the cloud/CDN provider list
 - `store.py`: SQLite schema, settings and the ranking
-- `report.py`: the report model, TXT and PDF; `pdf.py`: the stdlib PDF writer
+- `report.py`: the report model, TXT and PDF; `health.py`: the collection and analysis health score; `pdf.py`: the stdlib PDF writer
 - `segment.py`, `countries.py`: the segment classifier and ISO country / ccTLD tables
 - `static/`: the single-page UI and the Look & Feel kit (6 looks, light/dark)
 - `data/`: `veneto.db`, `settings.json`, `custom_sources.json`, `plugins/`, `veneto.log`, `auth.env`, `shodan-plan.json`

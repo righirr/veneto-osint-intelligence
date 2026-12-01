@@ -128,3 +128,22 @@ textarea.code { width: 100%; min-height: 220px; font-family: var(--font-mono); f
 }
 #busy[hidden], [hidden] { display: none !important }
 #ot td.mono { overflow-wrap: normal; white-space: nowrap }
+
+/* collection and analysis health (v1.1.0) */
+.health { --h: var(--good); flex: 0 1 300px; min-width: 240px; border: 1px solid color-mix(in srgb, var(--h) 45%, transparent);
+  border-left: 6px solid var(--h); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--h) 8%, transparent) }
+.health.amber { --h: var(--warning) } .health.red { --h: var(--critical) }
+.health-top { display: flex; gap: 12px; align-items: center }
+.health-score { background: var(--h); color: #fff; border-radius: 8px; padding: 6px 10px; text-align: center; min-width: 64px; line-height: 1 }
+.health.amber .health-score { color: #1d1d1d }
+.health-score b { font-size: 28px; display: block } .health-score span { font-size: 11px; opacity: .85 }
+.health-title { font-weight: 600 } .health-label { font-size: 13px; color: var(--ink-2) }
+.health-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); margin: 10px 0 8px; overflow: hidden }
+.health-bar i { display: block; height: 100%; background: var(--h) }
+.health-items { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; font-size: 12px }
+.health-items li { display: flex; justify-content: space-between; gap: 6px }
+.health-items li::before { content: "●"; margin-right: 4px; color: var(--good) }
+.health-items li.part::before { color: var(--warning) } .health-items li.none::before { color: var(--critical) }
+.health-items li span:first-child { flex: 1 }
+.hpill { display: inline-block; min-width: 30px; text-align: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600;
+  color: #fff; background: var(--good); font-family: inherit } .hpill.amber { background: var(--warning); color: #1d1d1d } .hpill.red { background: var(--critical) }

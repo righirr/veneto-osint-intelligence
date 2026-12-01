@@ -31,7 +31,7 @@ import registry
 import report
 from store import Store, OUTPUT_KINDS, SECRET_KEYS, DEFAULT_SETTINGS, LIMITS
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 APP_DIR = Path(__file__).parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR / "data"))
 STATIC = APP_DIR / "static"
@@ -305,7 +305,19 @@ def run_view(run_id):
     m["previous_run"] = run["extra"].get("previous_run")
     m["error"] = run.get("error")
     m["new_counts"] = {k: sum(1 for f in findings if f["kind"] == k and f["is_new"]) for k in OUTPUT_KINDS}
+    if run["status"] in ("done", "cancelled") and (run.get("counts") or {}).get("health") is None:
+        STORE.set_counts(run_id, m["counts"])      # searches made before v1.1.0 get their health score once, when viewed
     return m
+
+
+def orgs_view():
+    orgs = STORE.orgs()
+    for o in orgs:
+        if o["counts"] and o["counts"].get("health") is None and o.get("last_done"):
+            m = run_view(o["last_done"])
+            if m:
+                o["counts"] = m["counts"]
+    return orgs
 
 
 def merged_view(domain):
@@ -480,7 +492,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._redirect("/login")
         try:
             if path == "/api/orgs":
-                return self._json({"orgs": STORE.orgs(), "active": [{"run_id": k, "domain": v["org"]["domain"]} for k, v in ACTIVE.items()]})
+                return self._json({"orgs": orgs_view(), "active": [{"run_id": k, "domain": v["org"]["domain"]} for k, v in ACTIVE.items()]})
             m = re.fullmatch(r"/api/org/([a-z0-9.-]+)", path)
             if m:
                 org = STORE.org(m.group(1))

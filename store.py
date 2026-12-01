@@ -120,6 +120,8 @@ class Store:
                      (SELECT MAX(started) FROM runs r WHERE r.org_id=o.id) AS last_run,
                      (SELECT counts FROM runs r WHERE r.org_id=o.id AND r.status IN ('done','cancelled')
                         ORDER BY r.id DESC LIMIT 1) AS counts,
+                     (SELECT id FROM runs r WHERE r.org_id=o.id AND r.status IN ('done','cancelled')
+                        ORDER BY r.id DESC LIMIT 1) AS last_done,
                      (SELECT status FROM runs r WHERE r.org_id=o.id ORDER BY r.id DESC LIMIT 1) AS last_status
               FROM orgs o ORDER BY last_run DESC""").fetchall()
         out = []
@@ -128,6 +130,10 @@ class Store:
             d["counts"] = json.loads(d["counts"]) if d["counts"] else {}
             out.append(d)
         return out
+
+    def set_counts(self, run_id, counts):
+        with self.lock, self.db:
+            self.db.execute("UPDATE runs SET counts=? WHERE id=?", (json.dumps(counts), run_id))
 
     def delete_org(self, org_id):
         with self.lock:

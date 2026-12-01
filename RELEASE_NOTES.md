@@ -1,6 +1,28 @@
 # Release Notes — Veneto
 
-## v1.0.0 — 2026-12-01 (current)
+## v1.1.0 — 2026-12-01 (current)
+- **Collection and analysis health:** every search now gets a 0–100 score that says how complete its report is. It shows on
+  the first page next to the primary domain (the organization page, and the first page of the PDF and TXT exports), in the
+  *Saved organizations* table, and with a per-item breakdown so you can see what is missing.
+  Searches made before v1.1.0 are scored the first time the list or their page is opened (no background job).
+  The score counts what the report delivers, not how many sources failed; the number of sources that answered is shown beside it.
+
+| Report item | Points | How the points are earned |
+|---|---|---|
+| Secondary domains | 15 | 1–2 confirmed: 8 · 3–5: 12 · 6 or more: 15 |
+| Subdomains | 15 | 1–4: 5 · 5–19: 10 · 20 or more: 15 |
+| External IP blocks | 15 | 1 company/related block: 12 · 2 or more: 15 · only third-party networks: 6 |
+| Social networks | 15 | Instagram, LinkedIn and X: 4 each · any other network: 3 |
+| Countries | 10 | 1: 7 · 2 or more: 10 |
+| Brands | 10 | 1–2: 6 · 3 or more: 10 |
+| Business segment | 10 | high confidence: 10 · medium: 7 · low: 4 |
+| Main web page | 5 | the home page was reached |
+| Organization name | 5 | a name was identified |
+
+Colours: **green ≥ 70** (a lot was found and compiled), **amber 40–69** (part of the picture is missing),
+**red < 40** (almost nothing was collected). A search that finds every item scores 90–100.
+
+## v1.0.0 — 2026-12-01
 - **Prepared for a public GitHub repository:** the published address, port and timezone moved from `docker-compose.yml`
   into `.env` (`VENETO_BIND`, `VENETO_PORT`, `TZ`; see `.env-example`). `.gitignore` keeps `.env`, `data/`, databases,
   logs and exports out of Git.

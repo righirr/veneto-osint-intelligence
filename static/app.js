@@ -81,12 +81,13 @@ async function viewSearch() {
     <div class="card-h"><h2>Saved organizations<span class="count">${d.orgs.length}</span></h2>
       <div class="tools"><input class="filter" id="of" placeholder="Filter…" aria-label="Filter organizations"></div></div>
     ${d.orgs.length ? `<div class="tbl-wrap"><table id="ot"><thead><tr><th>Organization</th><th>Domain</th><th class="num">Searches</th>
-      <th>Last search</th><th class="num">Sec. domains</th><th class="num">Subdomains</th><th class="num">IP blocks</th><th class="num">Countries</th><th></th></tr></thead><tbody>
+      <th>Last search</th><th class="num">Sec. domains</th><th class="num">Subdomains</th><th class="num">IP blocks</th><th class="num">Countries</th><th class="num" title="Collection and analysis health (0-100)">Health</th><th></th></tr></thead><tbody>
       ${d.orgs.map(o => `<tr data-q="${esc((o.name || "") + " " + o.domain).toLowerCase()}">
         <td><a href="#/org/${encodeURIComponent(o.domain)}">${esc(o.name || o.domain)}</a></td><td class="mono">${esc(o.domain)}</td>
         <td class="num">${o.runs}</td><td>${when(o.last_run)} ${o.last_status && o.last_status !== "done" ? st(o.last_status) : ""}</td>
         <td class="num">${o.counts.secondary ?? "-"}</td><td class="num">${o.counts.subdomains ?? "-"}</td>
         <td class="num">${o.counts.netblocks ?? "-"}</td><td class="num">${o.counts.countries ?? "-"}</td>
+        <td class="num">${o.counts.health != null ? `<span class="hpill ${healthBand(o.counts.health)}">${o.counts.health}</span>` : `<span class="muted" title="Not scored yet">-</span>`}</td>
         <td class="num"><button class="btn" data-research="${esc(o.domain)}" ${running ? "disabled" : ""}>Search again</button></td></tr>`).join("")}
       </tbody></table></div>` : `<p class="empty">No organization yet. Results of every search are saved here for later.</p>`}
   </section>`;
@@ -173,7 +174,7 @@ async function viewOrg(domain, mode, runId) {
         <div class="muted small"><a href="#/">Organizations</a> › ${esc(domain)}</div>
         <h1>${esc(name)}</h1>
         <dl class="org-meta">
-          <dt>Primary domain</dt><dd class="mono">${esc(domain)}</dd>
+          <dt>Primary domain</dt><dd class="mono">${esc(domain)} ${m.health ? `<span class="hpill ${esc(m.health.band)}" title="Collection and analysis health">${m.health.score}/100</span>` : ""}</dd>
           ${m.org_names.length > 1 ? `<dt>Also known as</dt><dd>${m.org_names.slice(1).map(esc).join(" · ")}</dd>` : ""}
           <dt>Main web page</dt><dd><a href="${esc(m.website)}" target="_blank" rel="noopener noreferrer">${esc(m.website)}</a>${m.website_note ? ` <span class="muted">(${esc(m.website_note)})</span>` : ""}</dd>
           <dt>Business segment</dt><dd>${m.segment ? `<b>${esc(m.segment.label)}</b> <span class="conf ${esc(m.segment.confidence)}">${esc(m.segment.confidence)}</span> <span class="muted">${esc(m.segment.method || "")}${m.segment.keywords ? " · " + esc(m.segment.keywords.join(", ")) : ""}</span>` : `<span class="muted">not determined</span>`}</dd>
@@ -183,6 +184,7 @@ async function viewOrg(domain, mode, runId) {
           <dt>Search</dt><dd>${mode === "all" ? `all ${finished.length} finished searches merged` : `#${m.run_id} · ${when(m.started)} · ${dur(m.seconds)} · ${st(m.status)}${m.previous_run ? ` · compared with #${m.previous_run}` : " · first search"}`}</dd>
         </dl>
       </div>
+      ${healthCard(m.health)}
       <div class="org-actions">
         <button class="btn primary" id="again" ${running ? "disabled title='A search is running'" : ""}>Search again</button>
         <div class="row"><a class="btn" href="/api/export/${esc(key)}.txt">Export TXT</a><a class="btn" href="/api/export/${esc(key)}.pdf">Export PDF</a></div>
@@ -258,6 +260,19 @@ async function viewOrg(domain, mode, runId) {
     const ev = await api(`/api/run/${m.run_id}/events`);
     $("#slog").innerHTML = ev.filter(e => e.level !== "debug").map(e => `<div class="${esc(e.level)}"><span class="t">${new Date(e.ts * 1000).toLocaleTimeString()}</span> ${esc(e.msg)}</div>`).join("") || "No log saved.";
   });
+}
+// ── collection and analysis health ──────────────────────────────────────────────────
+function healthBand(n) { return n >= 70 ? "green" : n >= 40 ? "amber" : "red"; }
+function healthCard(h) {
+  if (!h) return "";
+  return `<div class="health ${esc(h.band)}" role="group" aria-label="Collection and analysis health">
+    <div class="health-top"><div class="health-score"><b>${h.score}</b><span>/100</span></div>
+      <div><div class="health-title">Collection and analysis health</div><div class="health-label">${esc(h.label)}</div></div></div>
+    <div class="health-bar" aria-hidden="true"><i style="width:${Math.max(2, h.score)}%"></i></div>
+    <ul class="health-items">${h.items.map(i => `<li class="${i.points >= i.max ? "full" : i.points ? "part" : "none"}" title="${esc(i.note)}">
+      <span>${esc(i.item)}</span><span class="num">${i.points}/${i.max}</span></li>`).join("")}</ul>
+    ${h.sources_total ? `<div class="small muted">${h.sources_ok} of ${h.sources_total} sources answered</div>` : ""}
+  </div>`;
 }
 function table(heads, rows, id) {
   return `<div class="tbl-wrap"><table ${id ? `id="${id}"` : ""}><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
@@ -420,7 +435,7 @@ async function viewSettings() {
 // ── about ───────────────────────────────────────────────────────────────────────────
 const TECH = ["Python 3 · standard library only", "http.server (threaded)", "SQLite (WAL)", "dig / dnsutils", "whois", "RDAP",
   "Certificate Transparency (crt.sh, Cert Spotter)", "Passive DNS (HackerTarget, OTX, Anubis, RapidDNS)", "Wayback CDX", "Common Crawl", "urlscan.io",
-  "RIPEstat BGP API", "ip-api.com", "Shodan API + InternetDB", "Wikidata SPARQL", "Search-engine dorking", "Hand-written PDF 1.4 writer",
+  "RIPEstat BGP API", "ip-api.com", "Shodan API + InternetDB", "Wikidata SPARQL", "Search-engine dorking", "Hand-written PDF 1.4 writer", "Collection and analysis health score",
   "Vanilla JS SPA", "Look & Feel kit (6 looks)", "PBKDF2 + HMAC sessions", "Strict CSP", "Docker Compose"];
 async function viewAbout() {
   const a = await api("/api/about");
@@ -434,6 +449,11 @@ async function viewAbout() {
         <dt>How it works</dt><dd>Phases: discover (all enabled sources in parallel) → validate secondary-domain candidates (DNS, SOA, MX, redirects,
           registrant, page title) → resolve every host → IP geolocation/ISP → IP ownership (RDAP, BGP, reverse DNS) → correlate (block categories,
           countries, brands, segment). Each finding keeps the list of sources that reported it; that is what the ranking counts.</dd>
+        <dt>Collection and analysis health</dt><dd>Every search gets a 0–100 score of how complete its report is. Points per item:
+          secondary domains 15, subdomains 15, external IP blocks 15, social networks 15 (Instagram, LinkedIn, X 4 each, others 3),
+          countries 10, brands 10, business segment 10, main web page 5, organization name 5.
+          <span class="hpill green">≥ 70</span> a lot was found and compiled · <span class="hpill amber">40–69</span> part of the picture
+          is missing · <span class="hpill red">&lt; 40</span> almost nothing was collected.</dd>
         <dt>Background work</dt><dd>None. The server is idle until someone presses Search; there is no scheduler.</dd>
         <dt>Backend</dt><dd>Python ${esc(a.python)} · SQLite ${esc(a.sqlite)} · dig ${a.dig ? "available" : "missing (DNS-over-HTTPS fallback)"}</dd>
         <dt>Sources loaded</dt><dd>${a.sources}${a.plugin_errors.length ? ` · <span style="color:var(--critical)">${a.plugin_errors.length} plugin error(s)</span>` : ""}</dd>

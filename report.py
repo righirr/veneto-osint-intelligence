@@ -3,6 +3,7 @@ PDF export, so all three always say the same thing."""
 import re
 import time
 
+import health
 import pdf
 from countries import COUNTRY_NAMES
 
@@ -39,6 +40,7 @@ def model(org, run, findings, ips=None, stats=None):
     ws.sort(key=lambda f: (0 if f["data"].get("status") else 1 if f["data"].get("via") else 2))
     m["website"] = ws[0]["value"] if ws else f"https://{domain}/"
     m["website_note"] = (ws[0]["data"].get("via") or ws[0]["data"].get("note") or "") if ws else ""
+    m["website_ok"] = bool(ws) and "not reachable" not in (ws[0]["data"].get("note") or "")
     seg = by.get("segment", [])
     m["segment"] = ({"label": seg[0]["value"], **seg[0]["data"]} if seg else None)
     doms = [{"domain": f["value"], "confidence": f["data"].get("confidence", "low"), "score": f["data"].get("score", 0),
@@ -99,6 +101,8 @@ def model(org, run, findings, ips=None, stats=None):
     m["facts"] = facts
     m["stats"] = stats or []
     m["counts"] = counts(m)
+    m["health"] = health.score(m)
+    m["counts"]["health"] = m["health"]["score"]
     return m
 
 
@@ -122,6 +126,8 @@ def txt(m, version):
     if len(m["org_names"]) > 1:
         w(f"Also known as    : {'; '.join(m['org_names'][1:])}")
     w(f"Primary domain   : {m['domain']}")
+    h = m["health"]
+    w(f"Collection and analysis health : {h['score']}/100  [{h['band'].upper()} - {h['label']}]")
     w(f"Main web page    : {m['website']}" + (f"  ({m['website_note']})" if m["website_note"] else ""))
     if m["segment"]:
         s = m["segment"]
@@ -138,6 +144,12 @@ def txt(m, version):
         w(f"## {name} ({n})")
         w("-" * 72)
 
+    section("COLLECTION AND ANALYSIS HEALTH", f"{h['score']}/100")
+    for i in h["items"]:
+        w(f"{i['item']:<20} {i['points']:>2}/{i['max']:<3} {i['note']}")
+    if h["sources_total"]:
+        w(f"Sources that answered: {h['sources_ok']} of {h['sources_total']}")
+    w("Bands: green >= 70 (a lot compiled), amber 40-69 (partial), red < 40 (almost nothing collected)")
     section("SECONDARY DOMAINS", len(m["secondary"]))
     for d in m["secondary"]:
         w(f"{d['domain']:<40} confidence {d['confidence']}")
@@ -191,6 +203,20 @@ def build_pdf(m, version):
     doc.banner(title[:60], f"OSINT seed report for {m['domain']}",
                f"Search #{m['run_id']} on {_when(m['started'])}  |  {m['seconds'] or 0:.0f} s  |  generated {_when(time.time())}")
     c = m["counts"]
+    h = m["health"]
+    # collection and analysis health, first thing under the banner
+    top = doc.y + 6
+    doc.rect(doc.margin, top - 58, doc.cw, 62, "#f6f8fb")
+    doc.rect(doc.margin, top - 58, 6, 62, h["color"])
+    doc.rect(doc.margin + 18, top - 48, 74, 42, h["color"])
+    sc = str(h["score"])
+    doc.text(doc.margin + 55 - pdf.width(sc, "F2", 22) / 2, top - 32, sc, "F2", 22, "#ffffff")
+    doc.text(doc.margin + 55 - pdf.width("/ 100", "F1", 7.5) / 2, top - 43, "/ 100", "F1", 7.5, "#ffffff")
+    doc.text(doc.margin + 106, top - 18, "Collection and analysis health", "F2", 12, "#14213d")
+    doc.text(doc.margin + 106, top - 33, f"{h['label']} ({h['band']})  |  primary domain {m['domain']}", "F1", 9.5, h["color"])
+    weak = "; ".join(f"{i['item']} {i['points']}/{i['max']}" for i in h["items"] if i["points"] < i["max"])
+    doc.text(doc.margin + 106, top - 47, ("Gaps: " + weak if weak else "Every report item was found.")[:120], "F1", 7.6, "#555555")
+    doc.y = top - 84
     # KPI strip
     kpis = [("Secondary domains", c["secondary"]), ("Subdomains", c["subdomains"]), ("IP blocks", c["netblocks"]),
             ("Countries", c["countries"]), ("Brands", c["brands"]), ("Social", c["social"])]
@@ -215,6 +241,12 @@ def build_pdf(m, version):
     desc = (m["profile"] or {}).get("description") or (m["profile"] or {}).get("wikidata_description")
     if desc:
         doc.kv("Description", desc[:400])
+    doc.heading("Collection and analysis health", f"{h['score']}/100")
+    doc.table(["Report item", "Points", "Result"], [(i["item"], f"{i['points']} / {i['max']}", i["note"]) for i in h["items"]],
+              [0.26, 0.12, 0.62])
+    doc.para(f"Green >= 70: a lot was found and compiled. Amber 40-69: part of the picture is missing. Red < 40: almost nothing "
+             f"was collected." + (f" Sources that answered: {h['sources_ok']} of {h['sources_total']}." if h["sources_total"] else ""),
+             size=8, color="#666666")
     doc.heading("Secondary domains", len(m["secondary"]))
     if m["secondary"]:
         doc.table(["Domain", "Confidence", "Evidence"],
