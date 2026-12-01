@@ -1,0 +1,104 @@
+# Release Notes — Veneto
+
+## v1.0.0 — 2026-12-01 (current)
+- **Prepared for a public GitHub repository:** the published address, port and timezone moved from `docker-compose.yml`
+  into `.env` (`VENETO_BIND`, `VENETO_PORT`, `TZ`; see `.env-example`). `.gitignore` keeps `.env`, `data/`, databases,
+  logs and exports out of Git.
+
+First release. Veneto takes only a company's primary domain and returns secondary domains, subdomains, external IP blocks,
+countries, brands, social accounts (Instagram, LinkedIn, X, plus Facebook, YouTube and TikTok), the main web page and the business
+segment. It exports them as TXT and PDF seeds for FortiRecon.
+- **27 built-in sources** in 5 phases: discover → validate secondary domains → resolve → IP geo/ISP → IP ownership → correlate.
+- **Secondary-domain scoring** with evidence. A shared TLS certificate, redirect, SOA, MX, name servers, registrant, home-page
+  links, Wikidata and the brand in the name each add points; the result is high, medium or low confidence. Low ones are kept as
+  "leads to review", not exported as secondary domains.
+- **IP blocks** are classified as company-registered / related (non-cloud) / ISP pool / cloud-CDN-hosting, using RDAP,
+  RIPEstat BGP, reverse DNS and SPF. Only the first two are exported as the company's blocks. An ASN whose holder matches the
+  company is expanded to every prefix it announces.
+- **Saved organizations** with a history of searches. A re-search marks what's **NEW** since the previous one, and an
+  **All searches (merged)** view keeps what earlier searches found.
+- **Source ranking** (all-time and per search): results found, unique results, success rate and average time. Each source has
+  an on/off switch and a Test button.
+- **New sources without a restart:** a no-code URL-template source, or a Python plugin (paste it in the GUI or drop it in `data/plugins/`).
+- **Settings** (API keys, search pages, brute force, TLD sweep, timeouts, caps) and **About** (technologies, how it works,
+  release notes, application log).
+- **No automatic processes:** no scheduler. The server is idle until Search is pressed.
+- Look & Feel kit (six looks, light/dark), PBKDF2 sign-in, strict CSP, Docker Compose (published address set in `.env`).
+
+### Source ranking after the test searches
+Seven complete searches ran (iatec.com ×3, fortinet.com ×2, natura.com.br ×3, plus one interrupted by a rebuild). The score is
+(found + 2 × unique) per search the source ran.
+
+| # | Source | Found | Unique | Success | Avg time | Notes |
+|---|---|---|---|---|---|---|
+| 1 | crt.sh | 3102 | 2660 | 86% | 27 s | By far the richest. Slow, and one attempt failed. |
+| 2 | Cert Spotter | 1055 | 630 | 71% | 2 s | Fast. The free tier (≈100 req/h) ran out on the 2nd fortinet search. |
+| 3 | Company website | 190 | 130 | 100% | 9 s | Social, brands, links. iatec.com and natura.com.br block bots (Akamai), so the Wayback snapshot was used. |
+| 4 | RapidDNS | 221 | 46 | 100% | 1 s | |
+| 5 | DNS records (dig) | 114 | 93 | 100% | 1 s | SPF ranges and NS/MX hosts. |
+| 6 | DNS brute force | 131 | 64 | 100% | 3 s | |
+| 7 | TLD sweep | 79 | 58 | 100% | 3 s | Mostly leads; validation confirms the real ones. |
+| 8 | HackerTarget host search | 64 | 21 | 29% | 1 s | 50 queries/day, used up during testing. |
+| 9 | RDAP (IP blocks) | 64 | 12 | 100% | 7 s | |
+| 10 | Wikidata | 45 | 18 | 100% | 1 s | Industry (segment), social IDs, other official websites. |
+| 11 | RIPEstat | 58 | 6 | 100% | 33 s → ~10 s | Parallelized during testing. |
+| 12 | Wayback CDX | 23 | 8 | 71% | 23 s | |
+| 13–18 | ip-api, urlscan, reverse DNS, InternetDB, RDAP domain, Bing | 3–35 each | 0–6 | 100% | | ip-api feeds the classification rather than adding findings. |
+| – | HackerTarget reverse IP | 3 | 0 | 14% | | Shares the 50/day quota. |
+| – | Anubis, Common Crawl, Google, DuckDuckGo, OTX | 0 | 0 | 0% | | Blocked or down: Cloudflare 403, CC index 504/disconnects, Google JS wall, DDG 202, OTX 429 without a key. |
+| – | AXFR | 0 | 0 | 100% | | Refused everywhere (expected). |
+| – | Google Programmable Search, Shodan API | 0 | 0 | skipped | | No CSE key. Shodan plan "oss" has no /dns/domain. |
+
+### Results of the test searches
+- **fortinet.com** (164–199 s): 24 secondary domains, all high/medium and all plausibly Fortinet's (fortinet.net, .de, .co.uk,
+  fortiguard.com, forticloud.com, myfortinet.com, fortinetfederal.com …). 1,902 subdomains (1,411 on the re-search without
+  Cert Spotter). Segment "Computer security" from Wikidata. Instagram, LinkedIn, X, Facebook, YouTube. 16 countries.
+- **natura.com.br** (117–139 s after the fixes): 25 secondary domains across Latin America (natura.com, natura.cl,
+  natura-avon.com.mx, naturacosmeticos.com.ar …). The company-registered blocks 45.7.60.0/22 and 189.2.144.128/26 belong to
+  NATURA COSMETICOS S/A. Segment "Cosmetics industry". Instagram, LinkedIn, X, Facebook, YouTube, TikTok.
+- **iatec.com** (35–73 s): 28–30 subdomains and five social accounts. No confirmed secondary domain: the TLD-sweep and
+  reverse-IP leads (educadventista.org, adventistas.org.br …) stay low confidence. Related blocks: 177.72.126.0/24 (Rede Novo
+  Tempo, the company's PTRs) and 201.72.57.208/28 (assigned to Superbom by Claro). Segment "IT / Software" (low confidence, keywords).
+
+### Testing
+- Every source candidate in the brief was probed by hand against iatec.com first (curl, Python urllib, dig).
+  - **Not used:** bgp.he.net (JavaScript challenge), viewdns.info reverse WHOIS (bot wall), ThreatMiner (HTTP 522), BGPView (shut
+    down), Clearbit autocomplete (no match for the company) and subdomainfinder.c99.nl (no usable output).
+  - **Replaced:** MXToolbox, DNSChecker and nslookup.io run the same queries locally with `dig`.
+- Ran the engine from the command line, then ran searches through the API in the Docker container.
+  - Exports: the TXT was read, and the PDF was rendered with pdftoppm and checked page by page.
+- In the GUI (browser pane, local copy of the database on 127.0.0.1): search page, organization report, the merged view on a
+  1,900-row report, Sources, Settings and About. At 375 px wide there's no horizontal scroll.
+- Plugin install (valid file, and a syntax error, which was rejected), adding and removing a custom source, and the source Test
+  button (Cert Spotter on fortinet.com) all worked.
+- Security: anonymous API calls return 401, and a POST without the `X-Requested-With: veneto` header returns 403.
+
+### Bugs found and fixed during testing
+- Search engines echo the query (`site:…`, `-site:www…`) into the page, so `www` was credited to Google and Bing. Hosts are now taken
+  only from result links and `<cite>`, after the query is removed. Google is correctly reported as *blocked*.
+- The Wayback fallback took the newest capture, which was the archived bot-wall 403. It now walks back a year at a time.
+- Small RDAP blocks had no ASN, so a block assigned by Claro to Superbom was called an ISP pool. The ASN now comes from the IPs
+  inside the block.
+- Large SPF ranges (SendGrid /16s) skipped the provider check and showed as "related". One address of every SPF range now goes
+  through ip-api.
+- A single PTR record promoted a whole Claro /16 to "related". The PTR and small-ASN rules now apply only to small blocks.
+  Registrants named like ISPs (provedor, telecom …) are classed as ISP. SPF /32s inside a company block merge into it.
+- The second validation pass re-checked all 80 candidates instead of only new ones, and RIPEstat ran sequentially (140 s). Each
+  candidate is now validated once and RIPEstat runs 6 lookups in parallel: natura.com.br went from 368 s to 117 s.
+- Brand junk from copyright lines (`s">`, "Todos os direitos reservados …") is filtered. LinkedIn URLs with escaped
+  backslashes are cleaned.
+- The ranking SQL had an ambiguous `status` column, and the empty "busy" pill showed while idle.
+
+### Limits — worth knowing
+- **Google, Bing and DuckDuckGo block automated searches.** Google never returned results; Bing returned only a few. CAPTCHAs are
+  never solved or bypassed. For the "site: … read 5 pages" technique, add a free Google Programmable Search key in Settings.
+  It's implemented and wired up, but **I couldn't test it without a key.**
+- **The Shodan key is the free "oss" plan.** `/dns/domain` answers "Requires membership". Veneto used **2 calls** in total (one
+  `api-info`, which is free, and one refused `dns/domain`). It then cached the refusal, so later searches spend **0 calls** for
+  24 h. Shodan InternetDB (free, no key) is used instead.
+- The HackerTarget daily quota (50/IP) was exhausted by testing on 2026-12-01, so host search and reverse IP show *blocked* until tomorrow.
+- Results vary between searches when free tiers rate-limit (Cert Spotter, OTX). The merged view exists for that reason.
+- IP-block categories and the keyword segment are heuristics. Review "Related" blocks before using them as seeds.
+- The registrable-domain logic uses a curated suffix list, not the full Public Suffix List.
+- I didn't sign in to the container's published address in a browser: the GUI was checked on a local copy at 127.0.0.1. The container
+  itself was tested through the API.

@@ -1,0 +1,25 @@
+services:
+  veneto:
+    build: .
+    image: veneto:1.0.0
+    container_name: veneto
+    restart: unless-stopped
+    ports:
+      # Address/port to publish on, from .env (VENETO_BIND, VENETO_PORT).
+      # The default 127.0.0.1 keeps it on this machine only; set your LAN IP to reach it from the network.
+      - "${VENETO_BIND:-127.0.0.1}:${VENETO_PORT:-8450}:8450"
+    # .env holds SHODAN_API_KEY and the local settings above. It is never committed (see .gitignore);
+    # copy .env-example to .env and chmod 600 it.
+    env_file: .env
+    environment:
+      # Inside the container HOST must stay 0.0.0.0; exposure is controlled by `ports`.
+      - HOST=0.0.0.0
+      - PORT=8450
+      - SESSION_HOURS=12
+      - APP_USERNAME=admin
+      - TZ=${TZ:-UTC}
+    volumes:
+      # veneto.db (organizations, searches, findings, source statistics), settings.json (API keys
+      # entered in Settings), custom_sources.json, plugins/, veneto.log, auth.env (login hash) and,
+      # on first start, initial-password.txt. Private: never committed.
+      - ./data:/app/data

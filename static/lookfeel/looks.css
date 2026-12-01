@@ -1,0 +1,174 @@
+/* ══ Look & Feel kit · six looks, each in dark (default) and light ══════════════
+   Source: Proxmox Monitor v1.6.0 (2026-11-23). Display only: looks change type,
+   shape and surface tokens. Series and status colours stay the same in every look
+   (except Blueprint's s1 accent), so a colour always means the same thing.
+
+   Switches (on <html>):
+     data-look="clarity|nordic|paper|aurora|blueprint"   (absent = Original)
+     data-theme="light|dark"                              (absent = follow the OS)
+   Fonts load from ./fonts/ (relative to this file), so a self-only CSP is fine.
+   A browser downloads only the fonts of the look in use.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 0 · Original: tokens every look overrides ── */
+:root {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --surface-2: #222220; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #96948d;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+  /* categorical series, in fixed order (validated for colour-blind separation) */
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #9085e9; --s6: #d55181;
+  --s1-track: #184f95;
+  /* status: never reuse these as series colours; always pair with an icon or label */
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b; --info: #3987e5; --good-ink: #0ca30c;
+  /* type and shape */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-head: var(--font);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs: 14px; --lh: 1.5; --fs-table: 13px; --head-ls: normal; --head-w: 650;
+  --radius: 12px; --radius-sm: 7px; --shadow: none; --page-bg: var(--page);
+}
+@media (prefers-color-scheme: light) { :root:where(:not([data-theme="dark"])) {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --muted: #6b6a66;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #6250d6; --s6: #e87ba4; --s1-track: #cde2fb;
+  --info: #2a78d6; --good-ink: #006300; } }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --muted: #6b6a66;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #6250d6; --s6: #e87ba4; --s1-track: #cde2fb;
+  --info: #2a78d6; --good-ink: #006300; }
+:root[data-theme="dark"] { color-scheme: dark }
+
+/* ── fonts (open licences, see fonts/LICENSES.txt) ── */
+@font-face { font-family: "LF Atkinson"; src: url(fonts/atkinson-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Atkinson"; src: url(fonts/atkinson-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "LF Inter"; src: url(fonts/inter-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Inter"; src: url(fonts/inter-500.woff2) format("woff2"); font-weight: 500; font-display: swap }
+@font-face { font-family: "LF Inter"; src: url(fonts/inter-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
+@font-face { font-family: "LF Inter"; src: url(fonts/inter-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "LF Source Sans"; src: url(fonts/sourcesans3-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Source Sans"; src: url(fonts/sourcesans3-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
+@font-face { font-family: "LF Source Sans"; src: url(fonts/sourcesans3-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "LF Noto Serif"; src: url(fonts/notoserif-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Noto Serif"; src: url(fonts/notoserif-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "LF Manrope"; src: url(fonts/manrope-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Manrope"; src: url(fonts/manrope-500.woff2) format("woff2"); font-weight: 500; font-display: swap }
+@font-face { font-family: "LF Manrope"; src: url(fonts/manrope-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
+@font-face { font-family: "LF Manrope"; src: url(fonts/manrope-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "LF Mono"; src: url(fonts/jbmono-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Mono"; src: url(fonts/jbmono-600.woff2) format("woff2"); font-weight: 600 700; font-display: swap }
+@font-face { font-family: "LF Iosevka"; src: url(fonts/iosevka-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "LF Iosevka"; src: url(fonts/iosevka-500.woff2) format("woff2"); font-weight: 500 600; font-display: swap }
+@font-face { font-family: "LF Iosevka"; src: url(fonts/iosevka-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "LF Iosevka"; src: url(fonts/iosevka-800.woff2) format("woff2"); font-weight: 800 900; font-display: swap }
+
+/* ── 1 · Clarity: Atkinson Hyperlegible, larger text, highest contrast ── */
+:root[data-look="clarity"] {
+  --font: "LF Atkinson", system-ui, sans-serif; --font-head: var(--font); --font-mono: "LF Mono", ui-monospace, monospace;
+  --fs: 15px; --lh: 1.6; --fs-table: 14px; --radius: 10px; --radius-sm: 8px; --shadow: none;
+  --page: #0e1116; --surface: #171b22; --surface-2: #20252e; --ink: #f4f6f9; --ink-2: #ccd3dd; --muted: #9aa5b5;
+  --grid: #272d37; --axis: #3a414d; --border: rgba(255,255,255,.13); --page-bg: var(--page);
+}
+@media (prefers-color-scheme: light) { :root[data-look="clarity"]:not([data-theme="dark"]) {
+  --page: #f3f5f8; --surface: #ffffff; --surface-2: #eaeef3; --ink: #0d1421; --ink-2: #2f3a4b; --muted: #556275;
+  --grid: #e2e6ec; --axis: #c3cad4; --border: rgba(13,20,33,.14); } }
+:root[data-look="clarity"][data-theme="light"] {
+  --page: #f3f5f8; --surface: #ffffff; --surface-2: #eaeef3; --ink: #0d1421; --ink-2: #2f3a4b; --muted: #556275;
+  --grid: #e2e6ec; --axis: #c3cad4; --border: rgba(13,20,33,.14); }
+:root[data-look="clarity"] nav a.on { box-shadow: inset 0 -3px 0 var(--s1), inset 0 0 0 1px var(--border) }
+:root[data-look="clarity"] .kpi-label { font-size: 13.5px }
+:root[data-look="clarity"] .kpi-value { font-weight: 700 }
+:root[data-look="clarity"] :focus-visible { outline: 3px solid var(--s1); outline-offset: 2px }
+
+/* ── 2 · Nordic: Inter, cool slate, soft depth ── */
+:root[data-look="nordic"] {
+  --font: "LF Inter", system-ui, sans-serif; --font-head: var(--font); --font-mono: "LF Mono", ui-monospace, monospace;
+  --fs: 14px; --lh: 1.55; --fs-table: 13px; --head-ls: -.012em; --radius: 14px; --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.18);
+  --page: #10161f; --surface: #18212d; --surface-2: #212c3a; --ink: #e9eef5; --ink-2: #b6c2d1; --muted: #8796a9;
+  --grid: #253141; --axis: #344255; --border: rgba(190,210,235,.11); --page-bg: var(--page);
+}
+@media (prefers-color-scheme: light) { :root[data-look="nordic"]:not([data-theme="dark"]) {
+  --page: #edf1f6; --surface: #fbfcfe; --surface-2: #e5ebf2; --ink: #142030; --ink-2: #3b4a5d; --muted: #566476;
+  --grid: #e0e6ee; --axis: #c2ccd8; --border: rgba(20,32,48,.10);
+  --shadow: 0 1px 2px rgba(20,32,48,.06), 0 6px 18px rgba(20,32,48,.06); } }
+:root[data-look="nordic"][data-theme="light"] {
+  --page: #edf1f6; --surface: #fbfcfe; --surface-2: #e5ebf2; --ink: #142030; --ink-2: #3b4a5d; --muted: #566476;
+  --grid: #e0e6ee; --axis: #c2ccd8; --border: rgba(20,32,48,.10);
+  --shadow: 0 1px 2px rgba(20,32,48,.06), 0 6px 18px rgba(20,32,48,.06); }
+:root[data-look="nordic"] .top { background: color-mix(in srgb, var(--surface) 82%, transparent) }
+:root[data-look="nordic"] .kpi-value { font-weight: 600 }
+
+/* ── 3 · Paper: warm and calm, serif headings ── */
+:root[data-look="paper"] {
+  --font: "LF Source Sans", system-ui, sans-serif; --font-head: "LF Noto Serif", Georgia, serif; --font-mono: "LF Mono", ui-monospace, monospace;
+  --fs: 15px; --lh: 1.55; --fs-table: 14px; --head-ls: -.005em; --radius: 8px; --radius-sm: 6px; --shadow: none;
+  --page: #16120e; --surface: #201b15; --surface-2: #2a241d; --ink: #f3ebdf; --ink-2: #d4c6b3; --muted: #a8977f;
+  --grid: #30291f; --axis: #463c30; --border: rgba(243,235,223,.12); --page-bg: var(--page);
+}
+@media (prefers-color-scheme: light) { :root[data-look="paper"]:not([data-theme="dark"]) {
+  --page: #f4efe4; --surface: #fffdf8; --surface-2: #efe8d9; --ink: #2a2118; --ink-2: #54463a; --muted: #6c5c4a;
+  --grid: #e9e1d2; --axis: #cfc3ae; --border: rgba(42,33,24,.14); } }
+:root[data-look="paper"][data-theme="light"] {
+  --page: #f4efe4; --surface: #fffdf8; --surface-2: #efe8d9; --ink: #2a2118; --ink-2: #54463a; --muted: #6c5c4a;
+  --grid: #e9e1d2; --axis: #cfc3ae; --border: rgba(42,33,24,.14); }
+:root[data-look="paper"] h1, :root[data-look="paper"] h2, :root[data-look="paper"] .kpi-value { font-weight: 700 }
+:root[data-look="paper"] .kpi-label, :root[data-look="paper"] .small, :root[data-look="paper"] .pill,
+:root[data-look="paper"] .chip, :root[data-look="paper"] th { font-size: 13.5px }
+:root[data-look="paper"] .card > h2 { border-bottom: 1px solid var(--grid); padding-bottom: 8px }
+
+/* ── 4 · Aurora: Manrope, deep night blue with a soft glow ── */
+:root[data-look="aurora"] {
+  --font: "LF Manrope", system-ui, sans-serif; --font-head: var(--font); --font-mono: "LF Mono", ui-monospace, monospace;
+  --fs: 14.5px; --lh: 1.55; --fs-table: 13.5px; --head-ls: -.01em; --radius: 16px; --radius-sm: 10px;
+  --shadow: 0 10px 30px rgba(2,6,20,.35);
+  --page: #0a1020; --surface: #111a2e; --surface-2: #19243c; --ink: #eaf0fb; --ink-2: #b9c5de; --muted: #8b98b3;
+  --grid: #1d2944; --axis: #2c3a5a; --border: rgba(150,180,255,.14);
+  --page-bg: radial-gradient(1100px 520px at 12% -8%, rgba(57,135,229,.16), transparent 60%),
+             radial-gradient(900px 480px at 92% -12%, rgba(25,158,112,.12), transparent 60%), var(--page);
+}
+@media (prefers-color-scheme: light) { :root[data-look="aurora"]:not([data-theme="dark"]) {
+  --page: #f1f4fb; --surface: #ffffff; --surface-2: #e8edf8; --ink: #0d1530; --ink-2: #39466a; --muted: #5d6a8a;
+  --grid: #e2e8f4; --axis: #c3cde2; --border: rgba(13,21,48,.10); --shadow: 0 6px 22px rgba(13,21,48,.07);
+  --page-bg: radial-gradient(1100px 520px at 12% -8%, rgba(42,120,214,.10), transparent 60%),
+             radial-gradient(900px 480px at 92% -12%, rgba(27,175,122,.08), transparent 60%), var(--page); } }
+:root[data-look="aurora"][data-theme="light"] {
+  --page: #f1f4fb; --surface: #ffffff; --surface-2: #e8edf8; --ink: #0d1530; --ink-2: #39466a; --muted: #5d6a8a;
+  --grid: #e2e8f4; --axis: #c3cde2; --border: rgba(13,21,48,.10); --shadow: 0 6px 22px rgba(13,21,48,.07);
+  --page-bg: radial-gradient(1100px 520px at 12% -8%, rgba(42,120,214,.10), transparent 60%),
+             radial-gradient(900px 480px at 92% -12%, rgba(27,175,122,.08), transparent 60%), var(--page); }
+:root[data-look="aurora"] body { background-attachment: fixed }
+:root[data-look="aurora"] nav a.on { background: linear-gradient(135deg, color-mix(in srgb, var(--s1) 26%, var(--surface)), color-mix(in srgb, var(--s3) 18%, var(--surface))); color: var(--ink); box-shadow: none }
+:root[data-look="aurora"] .kpi-value { font-weight: 700 }
+
+/* ── 5 · Blueprint: Iosevka mono, cobalt ink, square ruled lines (after protocol-explorer-alpha.vercel.app) ── */
+:root[data-look="blueprint"] {
+  --font: "LF Iosevka", ui-monospace, monospace; --font-head: var(--font); --font-mono: var(--font);
+  --fs: 14.5px; --lh: 1.5; --fs-table: 13.5px; --head-ls: .07em; --head-w: 800; --radius: 2px; --radius-sm: 2px; --shadow: none;
+  --page: #0b1020; --surface: #0f1628; --surface-2: #16213a; --ink: #dbe5fb; --ink-2: #afc4f2; --muted: #859cc9;
+  --grid: #1a283e; --axis: #2a4170; --border: #23395f; --page-bg: var(--page);
+  --s1: #4c86f0; --info: #4c86f0; --s1-track: #1d3a78;
+}
+@media (prefers-color-scheme: light) { :root[data-look="blueprint"]:not([data-theme="dark"]) {
+  --page: #f5f8fe; --surface: #fefeff; --surface-2: #e9eff9; --ink: #0032a0; --ink-2: #33509a; --muted: #4d67a2;
+  --grid: #e3e9f3; --axis: #c8d6ec; --border: #b5c8e7; --s1: #1f5fe0; --info: #1f5fe0; --s1-track: #c9d8f4; } }
+:root[data-look="blueprint"][data-theme="light"] {
+  --page: #f5f8fe; --surface: #fefeff; --surface-2: #e9eff9; --ink: #0032a0; --ink-2: #33509a; --muted: #4d67a2;
+  --grid: #e3e9f3; --axis: #c8d6ec; --border: #b5c8e7; --s1: #1f5fe0; --info: #1f5fe0; --s1-track: #c9d8f4; }
+:root[data-look="blueprint"] h1, :root[data-look="blueprint"] .card > h2, :root[data-look="blueprint"] .section-h h2,
+:root[data-look="blueprint"] .brand { text-transform: uppercase; font-weight: 800; letter-spacing: .07em }
+:root[data-look="blueprint"] .kpi-label, :root[data-look="blueprint"] th { text-transform: uppercase; letter-spacing: .05em; font-weight: 700 }
+:root[data-look="blueprint"] .kpi-value { font-weight: 800; letter-spacing: .02em }
+:root[data-look="blueprint"] .card > h2 { border-bottom: 1px solid var(--axis); padding-bottom: 8px }
+:root[data-look="blueprint"] nav a { text-transform: uppercase; font-weight: 700; letter-spacing: .05em; font-size: 13px }
+:root[data-look="blueprint"] nav a.on { background: var(--s1); color: #fff; box-shadow: none }
+:root[data-look="blueprint"] .btn { font-weight: 700; letter-spacing: .03em }
+:root[data-look="blueprint"] .top { background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom-color: var(--axis) }
+:root[data-look="blueprint"] :focus-visible { outline: 2px solid var(--s1); outline-offset: 2px }
+/* square corners everywhere, like a technical drawing (dots and rings stay round) */
+:root[data-look="blueprint"] .pill, :root[data-look="blueprint"] .chip, :root[data-look="blueprint"] .seg,
+:root[data-look="blueprint"] .seg button, :root[data-look="blueprint"] input, :root[data-look="blueprint"] select,
+:root[data-look="blueprint"] textarea, :root[data-look="blueprint"] pre, :root[data-look="blueprint"] .bar,
+:root[data-look="blueprint"] .bar > i, :root[data-look="blueprint"] .lf-pop, :root[data-look="blueprint"] .lf-opt,
+:root[data-look="blueprint"] .lf-sw { border-radius: 2px }

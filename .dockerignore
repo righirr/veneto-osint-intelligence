@@ -1,0 +1,7 @@
+data/
+.env
+*.md
+!RELEASE_NOTES.md
+plugins-examples/
+__pycache__/
+.git/

@@ -1,0 +1,130 @@
+/* Veneto - app components on top of the Look & Feel kit (tokens only, no hard-coded colours) */
+.brand-sub { font-weight: 400; font-size: 12px; letter-spacing: normal; text-transform: none }
+.top form { margin: 0 }
+#busy { border-color: var(--s1); color: var(--ink) }
+#busy .dot { background: var(--s1); animation: pulse 1.2s infinite }
+@keyframes pulse { 50% { opacity: .25 } }
+@media (prefers-reduced-motion: reduce) { #busy .dot { animation: none } }
+
+main { padding: 22px 20px 60px }
+.hero { padding: 34px 26px 28px; margin-bottom: 22px; position: relative; overflow: hidden }
+.hero h1 { font-size: 26px; margin-bottom: 6px }
+.hero p { margin: 0 0 18px; color: var(--ink-2); max-width: 760px }
+.searchbar { display: flex; gap: 10px; flex-wrap: wrap; max-width: 720px }
+.searchbar input { flex: 1 1 280px; font-size: 17px; padding: 11px 14px; border-radius: var(--radius-sm) }
+.searchbar .btn { font-size: 15px; padding: 10px 22px }
+.hint { font-size: 12.5px; color: var(--muted); margin-top: 10px }
+.err-box { margin-top: 12px; padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--critical);
+  background: color-mix(in srgb, var(--critical) 12%, transparent) }
+
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.spacer { flex: 1 }
+.stack > * + * { margin-top: 16px }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)) }
+.cols-2 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) }
+@media (max-width: 1000px) { .cols-2 { grid-template-columns: minmax(0, 1fr) } }
+.card h2 .count { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px }
+.card .card-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px }
+.card .card-h h2 { margin: 0 }
+.card .card-h .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.sub-h { font-size: 13px; color: var(--ink-2); margin: 16px 0 8px; font-weight: 600 }
+
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 16px 0 }
+.kpi { padding: 12px 14px } .kpi .kpi-value { font-size: 24px } .kpi small { color: var(--good-ink); font-size: 12px }
+a.kpi { text-decoration: none; display: block } a.kpi:hover { border-color: var(--s1) }
+
+.org-head { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start }
+.org-head h1 { font-size: 24px; margin-bottom: 4px; overflow-wrap: anywhere }
+.org-meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13.5px; margin-top: 10px }
+.org-meta dt { color: var(--muted) } .org-meta dd { margin: 0; overflow-wrap: anywhere }
+.org-actions { margin-left: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-end }
+@media (max-width: 700px) { .org-actions { margin-left: 0; align-items: flex-start } }
+
+.tbl-wrap { overflow-x: auto; max-width: 100% }
+.tbl-wrap.tall { max-height: 560px; overflow-y: auto }
+.tbl-wrap.tall th { position: sticky; top: 0; background: var(--surface); z-index: 1 }
+td.mono, .mono { font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere }
+td .muted { font-size: 12px }
+.new { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 1px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good-ink); margin-left: 6px; vertical-align: 1px }
+.srcs { display: flex; gap: 4px; flex-wrap: wrap }
+.src { font-size: 11px; padding: 0 6px; border-radius: 5px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap }
+.conf { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap }
+.conf.high, .st.ok { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good-ink); border-color: transparent }
+.conf.medium, .st.skipped { background: color-mix(in srgb, var(--warning) 22%, transparent); color: var(--ink); border-color: transparent }
+.conf.low { color: var(--muted) }
+.st { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap }
+.st.blocked, .st.timeout { background: color-mix(in srgb, var(--serious) 22%, transparent); color: var(--ink); border-color: transparent }
+.st.error, .st.interrupted { background: color-mix(in srgb, var(--critical) 22%, transparent); color: var(--ink); border-color: transparent }
+.st.running { background: color-mix(in srgb, var(--s1) 22%, transparent); color: var(--ink); border-color: transparent }
+.st.cancelled { color: var(--muted) }
+.cat { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; white-space: nowrap }
+.cat.owned { background: color-mix(in srgb, var(--s3) 25%, transparent) }
+.cat.related { background: color-mix(in srgb, var(--s1) 22%, transparent) }
+.cat.isp { background: color-mix(in srgb, var(--s4) 22%, transparent) }
+.cat.provider { background: var(--surface-2); color: var(--ink-2) }
+
+.brands { display: flex; flex-wrap: wrap; gap: 8px }
+.brand-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2) }
+.brand-chip small { color: var(--muted); margin-left: 6px; font-size: 11px }
+.social { list-style: none; margin: 0; padding: 0 }
+.social li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--grid) }
+.social li:last-child { border-bottom: 0 }
+.social .plat { width: 92px; flex: 0 0 auto; color: var(--ink-2); font-size: 12.5px }
+.social a { overflow-wrap: anywhere }
+.country { display: grid; grid-template-columns: 34px minmax(90px, 160px) 1fr; gap: 10px; align-items: center; padding: 6px 0;
+  border-bottom: 1px solid var(--grid) }
+.country:last-child { border-bottom: 0 }
+.country .cc { font-family: var(--font-mono); font-weight: 700 }
+.country .why { font-size: 12px; color: var(--ink-2) }
+.cbar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--grid); margin-bottom: 4px; max-width: 320px }
+.cbar i { display: block; height: 100% } .cbar i.o { background: var(--s3) } .cbar i.h { background: var(--s1) }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 8px }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px }
+
+details.card > summary { cursor: pointer; font-weight: 600; font-family: var(--font-head) }
+details.card[open] > summary { margin-bottom: 12px }
+.log { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; max-height: 420px; overflow: auto; background: var(--surface-2);
+  border-radius: var(--radius-sm); padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere }
+.log .warn { color: var(--serious) } .log .error { color: var(--critical) } .log .t { color: var(--muted) }
+
+.steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 14px }
+.step { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 12.5px; color: var(--muted) }
+.step.on { border-color: var(--s1); color: var(--ink); background: color-mix(in srgb, var(--s1) 16%, transparent) }
+.step.done { color: var(--ink-2) } .step.done::before { content: "✓ "; color: var(--good-ink) }
+.srcgrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }
+.srcgrid > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--grid);
+  border-radius: var(--radius-sm); font-size: 13px }
+
+.rank-bar { height: 7px; border-radius: 4px; background: var(--s1-track); min-width: 60px; overflow: hidden }
+.rank-bar i { display: block; height: 100%; background: var(--s1) }
+.switch { position: relative; display: inline-block; width: 38px; height: 22px; flex: 0 0 auto }
+.switch input { opacity: 0; width: 0; height: 0 }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--axis); cursor: pointer; transition: .15s }
+.switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: .15s }
+.switch input:checked + span { background: var(--s1) }
+.switch input:checked + span::after { transform: translateX(16px) }
+.switch input:focus-visible + span { outline: 2px solid var(--s1); outline-offset: 2px }
+
+.form { display: grid; grid-template-columns: minmax(160px, 260px) minmax(0, 1fr); gap: 10px 16px; align-items: start }
+.form label { padding-top: 6px; color: var(--ink-2); font-size: 13.5px }
+.form .help { font-size: 12px; color: var(--muted); margin-top: 3px }
+.form input[type=text], .form input[type=number], .form input[type=password], .form select, .form textarea { width: 100%; max-width: 520px }
+.form textarea { min-height: 70px; font-family: var(--font-mono); font-size: 12.5px }
+@media (max-width: 640px) { .form { grid-template-columns: minmax(0, 1fr) } .form label { padding-top: 0 } }
+textarea.code { width: 100%; min-height: 220px; font-family: var(--font-mono); font-size: 12.5px }
+
+.tech { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px }
+.notes { font-size: 13.5px; max-height: 520px; overflow: auto }
+.notes h2 { font-size: 15px; margin: 18px 0 6px } .notes h3 { font-size: 13.5px; margin: 12px 0 4px }
+.notes ul { margin: 4px 0; padding-left: 20px }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--page);
+  padding: 9px 16px; border-radius: var(--radius-sm); font-size: 13.5px; max-width: calc(100vw - 32px); box-shadow: 0 8px 30px rgba(0,0,0,.3) }
+.empty { color: var(--muted); padding: 10px 0 }
+.filter { min-width: 0; width: 220px; max-width: 100% }
+@media (max-width: 760px) {
+  .top { flex-wrap: wrap; gap: 8px 12px } nav { order: 3; width: 100% } .brand-sub { display: none }
+  main { padding: 16px 12px 48px } .hero { padding: 22px 16px }
+}
+#busy[hidden], [hidden] { display: none !important }
+#ot td.mono { overflow-wrap: normal; white-space: nowrap }

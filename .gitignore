@@ -1,0 +1,26 @@
+# ── private: never commit ─────────────────────────────────────────
+# runtime data: database, API keys entered in Settings, login hash,
+# initial password, logs, installed plugins, custom sources
+data/
+# environment with SHODAN_API_KEY, LAN address, timezone
+.env
+.env.*
+!.env-example
+# any stray database, log, key or export
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+*.pem
+*.key
+veneto_*.txt
+veneto_*.pdf
+
+# ── build / editor noise ──────────────────────────────────────────
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store
