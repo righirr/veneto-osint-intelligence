@@ -11,7 +11,7 @@ OUTPUT_KINDS = ("subdomain", "domain", "netblock", "country", "brand", "social",
 DEFAULT_SETTINGS = {
     "disabled_sources": [],
     "shodan_api_key": "",
-    "shodan_max_calls": 2,
+    "shodan_max_calls": 3,
     "otx_api_key": "",
     "urlscan_api_key": "",
     "google_cse_key": "",

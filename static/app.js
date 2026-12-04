@@ -388,8 +388,8 @@ def run(ctx):
 // ── settings ───────────────────────────────────────────────────────────────────────
 const SETTINGS = [
   ["API keys", [
-    ["shodan_api_key", "Shodan API key", "secret", "Used by the Shodan source. The free 'oss' plan has no access to /dns/domain; Veneto then remembers that for 24 h and spends no calls."],
-    ["shodan_max_calls", "Shodan calls per search", "number", "Hard cap per search (api-info + dns/domain). 0 turns Shodan off."],
+    ["shodan_api_key", "Shodan API key", "secret", "Used by the Shodan source. The free 'oss' plan works through facet counts (no query credits). /dns/domain needs a membership; a refusal is remembered for 24 h."],
+    ["shodan_max_calls", "Shodan calls per search", "number", "Hard cap per search: 1 = host-name facets, 2 = + the company's own organisation, 3 = + /dns/domain (paid plans). 0 turns Shodan off."],
     ["google_cse_key", "Google Programmable Search API key", "secret", "Free at developers.google.com/custom-search (100 queries/day). The reliable way to get Google site: results."],
     ["google_cse_cx", "Google search engine id (cx)", "text", "The engine must search the entire web."],
     ["otx_api_key", "AlienVault OTX API key", "secret", "Optional; without it OTX often answers HTTP 429."],
@@ -435,7 +435,7 @@ async function viewSettings() {
 // ── about ───────────────────────────────────────────────────────────────────────────
 const TECH = ["Python 3 · standard library only", "http.server (threaded)", "SQLite (WAL)", "dig / dnsutils", "whois", "RDAP",
   "Certificate Transparency (crt.sh, Cert Spotter)", "Passive DNS (HackerTarget, OTX, Anubis, RapidDNS)", "Wayback CDX", "Common Crawl", "urlscan.io",
-  "RIPEstat BGP API", "ip-api.com", "Shodan API + InternetDB", "Wikidata SPARQL", "Search-engine dorking", "Hand-written PDF 1.4 writer", "Collection and analysis health score",
+  "RIPEstat BGP API", "ip-api.com", "Shodan API (free facet counts) + InternetDB", "Wikidata SPARQL", "Search-engine dorking", "Hand-written PDF 1.4 writer", "Collection and analysis health score",
   "Vanilla JS SPA", "Look & Feel kit (6 looks)", "PBKDF2 + HMAC sessions", "Strict CSP", "Docker Compose"];
 async function viewAbout() {
   const a = await api("/api/about");

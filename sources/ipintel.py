@@ -8,6 +8,7 @@ phase "ip2" : RDAP per IP (registered block + registrant), RIPEstat (BGP prefix,
 """
 import ipaddress
 import json
+import re
 import time
 
 import net
@@ -232,19 +233,124 @@ def reverse_ip(ctx):
                 ctx.candidate_domain(net.registrable(h), f"hosted on company IP {ip} (reverse IP)", 1, host=h)
 
 
-@source(id="shodan", name="Shodan API (DNS domain)", category="subdomains", needs="shodan_api_key",
-        description="Shodan's /dns/domain endpoint (subdomains Shodan knows). Uses at most 'Shodan calls per search' "
-                    "(Settings). The plan is checked first with /api-info, which costs nothing.",
-        url="https://developer.shodan.io/api", cost="key required; /dns/domain needs a membership plan")
+SHODAN_FACETS = "org:30,asn:20,country:40,domain:60,ssl.cert.subject.cn:100"
+
+
+def _shodan_count(ctx, key, query, facets):
+    """/shodan/host/count: free on every plan (no query credits). Facets ip and net need a membership."""
+    import urllib.parse
+    time.sleep(1.1)                    # Shodan allows 1 request per second
+    r = ctx.http("https://api.shodan.io/shodan/host/count?" + urllib.parse.urlencode(
+        {"query": query, "facets": facets, "key": key}), browser=False, timeout=40)
+    try:
+        j = r.json() or {}
+    except ValueError:
+        j = {}
+    if r.status == 401:
+        raise ctx.Blocked("API key rejected")
+    if r.status in (402, 403) or j.get("error"):
+        raise ctx.Blocked(j.get("error") or f"HTTP {r.status}")
+    if r.status == 429:
+        raise ctx.Blocked("rate limited")
+    if not r.ok:
+        raise RuntimeError(r.error or f"HTTP {r.status}")
+    return j.get("total", 0), {k: [(x["value"], x["count"]) for x in v] for k, v in (j.get("facets") or {}).items()}
+
+
+SUFFIX_LIKE = {"co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "gob", "mil"}
+
+
+def _shodan_names(ctx, facets, why, total):
+    """Certificate common names and host domains from a facet answer -> subdomains and domain leads.
+    A domain without the brand in its name must be on at least a tenth of the hosts (min 3): that keeps a
+    sister brand that shares the company's certificates and drops ISPs and CDNs seen on a few edge hosts."""
+    for cn, n in facets.get("ssl.cert.subject.cn", []):
+        h = net.clean_host(cn)
+        if not net.valid_host(h) or "." not in h:
+            continue
+        if net.under(h, ctx.domain):
+            ctx.subdomain(h)
+        elif len(ctx.label) >= 4 and ctx.label in net.registrable(h):
+            ctx.candidate_domain(net.registrable(h), f"TLS certificate CN {h} {why} (Shodan, {n} host(s))", 1, host=h)
+    for d, n in facets.get("domain", []):
+        d = net.clean_host(d)
+        if d == ctx.domain or not net.valid_host(d) or net.registrable(d) != d or d.split(".")[0] in SUFFIX_LIKE:
+            continue
+        brand = len(ctx.label) >= 4 and ctx.label in d
+        if not brand and (net.is_provider(d, re.sub(r"(technologies|technology|edge|cdn|cloud|hosting|dns)", " \\1 ", d))
+                          or n < max(3, total // 10)):
+            continue
+        ctx.candidate_domain(d, f"host name on {n} of {total} host(s) {why} (Shodan)", 1 if brand else 0)
+
+
+@source(id="shodan", name="Shodan API", category="subdomains", needs="shodan_api_key",
+        description="Shodan's host index, queried with the free /shodan/host/count facets (no query credits): (1) hosts whose "
+                    "name is under the domain give certificate host names, other domains on the same hosts and the "
+                    "organisations that run them; (2) if one organisation is the company itself, its hosts give countries, ASNs "
+                    "(company ASNs are expanded to their announced prefixes through RIPEstat) and more names. "
+                    "/dns/domain is used only on a membership plan. At most 'Shodan calls per search' calls (Settings).",
+        url="https://developer.shodan.io/api", cost="key required; facet counts are free on the 'oss' plan, 1 request/s")
 def shodan(ctx):
     key = ctx.setting("shodan_api_key")
     if not key:
         raise ctx.Skipped("no Shodan API key in Settings")
-    budget = int(ctx.setting("shodan_max_calls", 2))
+    budget = int(ctx.setting("shodan_max_calls", 3))
     if budget <= 0:
         raise ctx.Skipped("Shodan calls per search is 0")
-    # The plan is cached for 24 h in data/shodan-plan.json, so a free key that has no API
-    # membership costs zero calls on later searches instead of two.
+    calls = 0
+    # 1) every host Shodan has seen with a name under the domain
+    total, f = _shodan_count(ctx, key, f"hostname:{ctx.domain}", SHODAN_FACETS)
+    calls += 1
+    ctx.log(f"hostname:{ctx.domain} -> {total} host(s) in Shodan")
+    _shodan_names(ctx, f, f"that also serve {ctx.domain}", total)
+    orgs = f.get("org", [])
+    if orgs:
+        ctx.fact("shodan_orgs", "; ".join(f"{o} ({n})" for o, n in orgs[:12]))
+    if f.get("asn"):
+        ctx.fact("shodan_asns", ", ".join(f"{a.upper()} ({n})" for a, n in f["asn"][:12]))
+    tokens = ctx.company_tokens()
+    label = ctx.label.lower() if len(ctx.label) >= 4 else None
+
+    def is_company(name):     # the domain label, or two distinctive words of the company's names
+        t = net.tokens(name)
+        if label and label in t:
+            return True       # "Fortinet Inc." for fortinet.com, even though Fortinet is also a mail/cloud provider
+        return not net.is_provider(name) and len(tokens & t) >= 2
+    own = [(o, n) for o, n in orgs if is_company(o)]
+    # 2) the company's own Shodan organisation (its registered networks)
+    if own and calls < budget and not ctx.cancelled:
+        org = own[0][0]
+        ctx.org_name(org, "network registrant in Shodan")
+        total, g = _shodan_count(ctx, key, f'org:"{org}"', "asn:10,country:40,domain:60,ssl.cert.subject.cn:100")
+        calls += 1
+        ctx.log(f'org:"{org}" -> {total} host(s) on the company\'s own networks')
+        for cc, n in g.get("country", []):
+            ctx.country(cc, f"{n} host(s) on networks registered to {org} (Shodan)")
+        _shodan_names(ctx, g, f"on networks registered to {org}", total)
+        for a, n in g.get("asn", [])[:3]:
+            num = a.lower().lstrip("as")
+            if ctx.cancelled or not num.isdigit():
+                continue
+            try:
+                ov = ctx.json(f"https://stat.ripe.net/data/as-overview/data.json?resource=AS{num}&sourceapp=veneto",
+                              browser=False, timeout=30).get("data", {})
+            except (RuntimeError, ctx.Blocked):
+                continue
+            holder = ov.get("holder") or ""
+            if not is_company(holder):
+                ctx.log(f"AS{num} ({holder or '?'}) carries {n} host(s) of {org}; holder is not the company, not expanded")
+                continue
+            j = ctx.json(f"https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS{num}&sourceapp=veneto",
+                         browser=False, timeout=40)
+            prefixes = [p["prefix"] for p in j.get("data", {}).get("prefixes", [])]
+            ctx.log(f"AS{num} ({holder}) is the company's: {len(prefixes)} announced prefix(es)")
+            for p in prefixes[:300]:
+                ctx.netblock(p, asn=num, as_name=holder, org=org, evidence=f"announced by AS{num}, {org}'s ASN in Shodan")
+    elif not own:
+        ctx.log("no Shodan organisation matches the company (its hosts run on providers' networks)")
+    # 3) /dns/domain needs a membership plan; the refusal is cached for 24 h so a free key spends nothing on it
+    if calls >= budget or ctx.cancelled:
+        return
     from pathlib import Path
     cache = Path(ctx.setting("_data_dir", ".")) / "shodan-plan.json"
     try:
@@ -252,19 +358,13 @@ def shodan(ctx):
     except (OSError, ValueError):
         c = {}
     if c.get("key_tail") == key[-4:] and time.time() - c.get("checked", 0) < 86400 and c.get("denied"):
-        raise ctx.Skipped(f"plan '{c.get('plan')}' has no access to /dns/domain (checked "
-                          f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(c['checked']))}; rechecked after 24 h)")
-    info = ctx.http(f"https://api.shodan.io/api-info?key={key}", browser=False)
-    if info.status == 401:
-        raise ctx.Blocked("API key rejected")
-    if not info.ok:
-        raise RuntimeError(info.error or f"HTTP {info.status}")
-    plan = info.json()
-    ctx.log(f"plan {plan.get('plan')}, query credits {plan.get('query_credits')} (api-info costs no credit)")
-    if budget < 2:
-        raise ctx.Skipped(f"plan '{plan.get('plan')}': no call left for /dns/domain")
+        ctx.log(f"/dns/domain skipped: plan '{c.get('plan')}' has no access (rechecked after 24 h)")
+        return
+    info = ctx.http(f"https://api.shodan.io/api-info?key={key}", browser=False)     # costs nothing
+    plan = info.json() if info.ok else {}
+    time.sleep(1.1)
     r = ctx.http(f"https://api.shodan.io/dns/domain/{ctx.domain}?key={key}", browser=False, timeout=40)
-    if r.status in (401, 403):
+    if r.status in (401, 402, 403):
         try:
             msg = r.json().get("error", "")
         except ValueError:
@@ -274,9 +374,11 @@ def shodan(ctx):
                                          "denied": True, "error": msg}))
         except OSError:
             pass
-        raise ctx.Blocked(f"plan '{plan.get('plan')}': {msg or 'HTTP %s' % r.status}")
+        ctx.log(f"/dns/domain refused for plan '{plan.get('plan')}': {msg or r.status}")
+        return
     if not r.ok:
-        raise RuntimeError(r.error or f"HTTP {r.status}")
+        ctx.log(f"/dns/domain: {r.error or r.status}", "warn")
+        return
     j = r.json()
     for sub in j.get("subdomains", []):
         ctx.subdomain(f"{sub}.{ctx.domain}" if sub else ctx.domain)

@@ -109,7 +109,7 @@ Colours: **green ≥ 70** (a lot was found and compiled), **amber 40–69** (par
 | RDAP IP, RIPEstat, reverse DNS | Block ownership, BGP prefix, ASN expansion | no |
 | Shodan InternetDB | Host names on company IPs | no |
 | HackerTarget reverse IP | Other domains on company IPs (3 per search) | no |
-| Shodan API | /dns/domain (needs a membership plan) | yes |
+| Shodan API | Free facet counts (`/shodan/host/count`, no query credits): certificate host names, other domains on the company's hosts, the company's own Shodan organisation → countries and ASNs (company ASNs expanded through RIPEstat). `/dns/domain` only on a membership plan | yes |
 
 MXToolbox, DNSChecker and nslookup.io are web front-ends to the same DNS queries; Veneto runs them locally with `dig`. bgp.he.net
 is replaced by RIPEstat, which has a real API. bgp.he.net, viewdns.info, ThreatMiner and BGPView were tested and aren't used (see
@@ -143,8 +143,9 @@ login hash, initial password, logs, plugins, custom sources) are in `.gitignore`
 - **Search engines block scripts.** Google answers with a JavaScript wall, DuckDuckGo with HTTP 202 and Bing often returns only
   a few results. Veneto never solves or bypasses CAPTCHAs; the source is marked *blocked*. Add a free Google Programmable Search
   key in Settings for real Google results.
-- **The free Shodan key (plan "oss") can't use /dns/domain.** Veneto checks the plan with the free `/api-info` call, records
-  the refusal and spends **no calls** for the next 24 h. Shodan InternetDB (no key) is used for host names instead.
+- **The free Shodan key (plan "oss") has 0 query credits.** `/shodan/host/search`, `/dns/*` and the `ip`/`net` facets need a
+  membership. Veneto uses only `/shodan/host/count` with facets, which is free on every plan: 1–2 calls per search (setting
+  *Shodan calls per search*, default 3; the third is `/dns/domain`, skipped for 24 h after the plan refuses it).
 - **No reverse WHOIS.** Free reverse-WHOIS services require keys or block bots, and most registrants are redacted (GDPR). Secondary
   domains come from certificates, links, DNS, Wikidata, TLD sweep, reverse IP, and validation.
 - The registrable-domain logic uses a built-in list of common two-level suffixes (`com.br`, `co.uk`…), not the full Public Suffix List.

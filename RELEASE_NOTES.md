@@ -1,6 +1,27 @@
 # Release Notes — Veneto
 
-## v1.1.0 — 2026-12-01 (current)
+## v1.2.0 — 2026-12-03 (current)
+- **Shodan now contributes to every search with the free key.** Until now the Shodan source only called `/dns/domain`,
+  which the free "oss" plan refuses, so it was blocked or skipped in all 11 searches made so far and found nothing. The key
+  itself is valid (`/api-info`: plan "oss", 0 query credits). The source was rewritten around `/shodan/host/count` with
+  facets, which costs no credits on any plan:
+  1. `hostname:<domain>`: certificate common names (new subdomains and brand domains), other domains that appear on the
+     same hosts (leads for secondary domains; a name without the brand must be on at least a tenth of the hosts, and CDN/ISP
+     names are dropped), and the organisations and ASNs that run them (shown under supporting evidence).
+  2. If one of those organisations is the company itself (it contains the domain label, or two distinctive words of the
+     company's names), `org:"<company>"`: the countries of the company's own networks, more names, and the company's ASNs.
+     An ASN whose holder is the company is expanded to its announced prefixes through RIPEstat; cloud ASNs that merely
+     carry the company's hosts (Google Cloud, Oracle ...) are not.
+  3. `/dns/domain` only when the plan allows it (the refusal is still cached for 24 h).
+  At most 2 Shodan calls per search on the free plan (3 on a paid plan), 1 request per second.
+- **Results:** natura.com.br search #12: Shodan returned 42 findings, 24 that no other source had. Shodan contributed to
+  13 of the 27 confirmed secondary domains, to Natura's own block 45.7.60.0/22 (AS266561) and to Brazil; the search found
+  38 new subdomains and 5 new secondary domains. A Shodan-only test of fortinet.com found Fortinet's AS40934 (357 prefixes),
+  hosts in 38 countries, 82 subdomains and 12 brand domains (fortinet.net, fortinet.com.au, myfortinet.com, fortisase.com ...).
+- Shodan InternetDB (no key) is unchanged: it still looks only at IPs outside cloud/CDN networks, so it reports "no
+  non-provider IPs" for a company hosted entirely on providers. That is expected, not a failure.
+
+## v1.1.0 — 2026-12-01
 - **Collection and analysis health:** every search now gets a 0–100 score that says how complete its report is. It shows on
   the first page next to the primary domain (the organization page, and the first page of the PDF and TXT exports), in the
   *Saved organizations* table, and with a per-item breakdown so you can see what is missing.
