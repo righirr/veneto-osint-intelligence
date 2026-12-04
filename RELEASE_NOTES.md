@@ -1,6 +1,14 @@
 # Release Notes — Veneto
 
-## v1.3.0 — 2026-12-04 (current)
+## v1.4.0 — 2026-12-04 (current)
+- **"Health" column renamed "Coverage"** in the *Saved organizations* table: it measures the amount of information
+  collected, not the state of the system. The score and its colours are unchanged; the organization page and the exports keep
+  the full name, *collection and analysis health*.
+- **"i" button** next to the Coverage header. It opens a short explanation: the amount of information collected (a 0–100
+  score of how complete the latest search's report is), the items that earn points, what green / amber / red mean, and why a
+  score can be low. It closes with Esc, a click outside, or the button again.
+
+## v1.3.0 — 2026-12-04
 - **Delete button on every saved organization.** The *Saved organizations* table now has **Delete** next to
   *Search again*. After a confirmation that names the domain and the number of saved searches, it permanently removes the
   organization and every search of it from the SQLite database (findings, source statistics, search logs) and from the list.

@@ -41,7 +41,8 @@ installed. Without it, DNS falls back to DNS-over-HTTPS (dns.google).
 - **Search:** type `company.com` (a URL or subdomain is reduced to the registrable domain). The live page shows each phase,
   every source's status and the activity log. *Stop search* keeps what was found so far.
 - **Collection and analysis health:** a 0–100 score of how complete the report is, shown next to the primary domain on the
-  organization page, on the first page of both exports and in the organizations table (see below).
+  organization page, on the first page of both exports and in the organizations table as **Coverage** (see below). The
+  **i** button next to the Coverage header explains it: the amount of information collected, and what each colour means.
 - **Organization page:** KPIs, secondary domains (with confidence and evidence), leads to review, subdomains (filters:
   resolving only, new only), IP blocks, all resolved IPs, countries, brands, social accounts, per-source results for that search,
   supporting DNS/registration evidence and the search log.

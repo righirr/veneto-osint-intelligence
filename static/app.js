@@ -81,7 +81,7 @@ async function viewSearch() {
     <div class="card-h"><h2>Saved organizations<span class="count">${d.orgs.length}</span></h2>
       <div class="tools"><input class="filter" id="of" placeholder="Filter…" aria-label="Filter organizations"></div></div>
     ${d.orgs.length ? `<div class="tbl-wrap"><table id="ot"><thead><tr><th>Organization</th><th>Domain</th><th class="num">Searches</th>
-      <th>Last search</th><th class="num">Sec. domains</th><th class="num">Subdomains</th><th class="num">IP blocks</th><th class="num">Countries</th><th class="num" title="Collection and analysis health (0-100)">Health</th><th></th></tr></thead><tbody>
+      <th>Last search</th><th class="num">Sec. domains</th><th class="num">Subdomains</th><th class="num">IP blocks</th><th class="num">Countries</th><th class="num">Coverage <button type="button" class="info-btn" id="covinfo" aria-label="What is Coverage?" aria-expanded="false" aria-controls="covpop">i</button></th><th></th></tr></thead><tbody>
       ${d.orgs.map(o => `<tr data-q="${esc((o.name || "") + " " + o.domain).toLowerCase()}">
         <td><a href="#/org/${encodeURIComponent(o.domain)}">${esc(o.name || o.domain)}</a></td><td class="mono">${esc(o.domain)}</td>
         <td class="num">${o.runs}</td><td>${when(o.last_run)} ${o.last_status && o.last_status !== "done" ? st(o.last_status) : ""}</td>
@@ -95,6 +95,8 @@ async function viewSearch() {
   </section>`;
   $("#sf").onsubmit = async ev => { ev.preventDefault(); await go($("#dom").value); };
   $$("[data-research]").forEach(b => b.onclick = () => go(b.dataset.research));
+  const ci = $("#covinfo");
+  if (ci) ci.onclick = ev => { ev.stopPropagation(); coverageInfo(ci); };
   $$("[data-del]").forEach(b => b.onclick = async () => {
     const d = b.dataset.del, n = b.dataset.runs;
     if (!confirm(`Delete ${d}?\n\nThis permanently removes the organization and all ${n} saved search(es) from the database: ` +
@@ -272,6 +274,35 @@ async function viewOrg(domain, mode, runId) {
   });
 }
 // ── collection and analysis health ──────────────────────────────────────────────────
+function coverageInfo(btn) {
+  const old = $("#covpop");
+  if (old) { old.remove(); btn.setAttribute("aria-expanded", "false"); return; }
+  const p = document.createElement("div");
+  p.id = "covpop"; p.className = "info-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Coverage");
+  p.innerHTML = `<b>Coverage: the amount of information collected</b>
+    <p>A 0–100 score (the <i>collection and analysis health</i>) of how complete the latest search's report is: secondary
+      domains, subdomains, external IP blocks, social networks, countries, brands, business segment, main web page and
+      organization name. Each item earns points when it was found; finding everything scores 90–100.</p>
+    <p><span class="hpill green">≥ 70</span> a lot was found and compiled<br>
+      <span class="hpill amber">40–69</span> part of the picture is missing<br>
+      <span class="hpill red">&lt; 40</span> almost nothing was collected</p>
+    <p class="muted small">Open an organization to see which items are missing. A low score usually means the company has a small
+      public footprint, or that free sources were blocked or out of quota during the search.</p>`;
+  document.body.appendChild(p);
+  const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 32);
+  p.style.width = w + "px";
+  p.style.left = Math.max(16, Math.min(r.right - w, innerWidth - w - 16)) + "px";
+  p.style.top = (r.bottom + 8) + "px";
+  btn.setAttribute("aria-expanded", "true");
+  const close = ev => {
+    if (ev.type === "keydown" && ev.key !== "Escape") return;
+    if (ev.type === "click" && p.contains(ev.target)) return;
+    p.remove(); btn.setAttribute("aria-expanded", "false");
+    ["click", "keydown", "scroll", "hashchange"].forEach(t => window.removeEventListener(t, close, true));
+    if (ev.type === "keydown") btn.focus();
+  };
+  ["click", "keydown", "scroll", "hashchange"].forEach(t => window.addEventListener(t, close, true));
+}
 function healthBand(n) { return n >= 70 ? "green" : n >= 40 ? "amber" : "red"; }
 function healthCard(h) {
   if (!h) return "";

@@ -153,3 +153,12 @@ textarea.code { width: 100%; min-height: 220px; font-family: var(--font-mono); f
 .btn.danger { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 45%, transparent) }
 .btn.danger:hover:not(:disabled) { background: var(--critical); color: #fff; border-color: var(--critical) }
 @media (max-width: 1100px) { .row-actions { flex-direction: column; align-items: stretch } .row-actions .btn { padding-block: 4px } }
+
+/* Coverage column info button (v1.4.0) */
+.info-btn { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 3px; padding: 0; border-radius: 50%; vertical-align: 1px;
+  border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: italic 600 10px/1 Georgia, serif; cursor: pointer }
+.info-btn:hover, .info-btn[aria-expanded="true"] { background: var(--s1, var(--info)); border-color: var(--s1, var(--info)); color: #fff }
+.info-btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px }
+.info-pop { position: fixed; z-index: 50; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 10px;
+  padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 13px; line-height: 1.45; white-space: normal; text-align: left }
+.info-pop p { margin: 8px 0 0 } .info-pop .hpill { margin-right: 4px }
