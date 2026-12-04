@@ -14,8 +14,7 @@ DEFAULT_SETTINGS = {
     "shodan_max_calls": 3,
     "otx_api_key": "",
     "urlscan_api_key": "",
-    "google_cse_key": "",
-    "google_cse_cx": "",
+    "google_kg_key": "",
     "search_pages": 5,
     "bruteforce": "small",
     "tld_sweep": True,
@@ -31,7 +30,7 @@ DEFAULT_SETTINGS = {
     "max_candidates": 120,
     "dns_server": "",
 }
-SECRET_KEYS = ("shodan_api_key", "otx_api_key", "urlscan_api_key", "google_cse_key")
+SECRET_KEYS = ("shodan_api_key", "otx_api_key", "urlscan_api_key", "google_kg_key")
 LIMITS = {"shodan_max_calls": (0, 10), "search_pages": (1, 10), "source_timeout": (20, 600), "http_timeout": (5, 120),
           "concurrency": (1, 24), "max_resolve": (50, 20000), "max_ip_enrich": (10, 3000), "max_rdap": (0, 500),
           "max_internetdb": (0, 300), "max_reverse_ip": (0, 20), "max_candidates": (5, 400)}
@@ -255,12 +254,14 @@ class Store:
             d = dict(r)
             d["last_status"] = last.get(d["source_id"], {}).get("status")
             d["last_message"] = last.get(d["source_id"], {}).get("message")
-            used = max(1, (d["runs"] or 0) - (d["skipped"] or 0))
-            d["success_rate"] = round(100 * (d["ok"] or 0) / used)
-            # score: unique findings weigh triple, everything is per search the source actually ran
-            d["score"] = round(((d["items"] or 0) + 2 * (d["unique_items"] or 0)) / used, 1)
+            ran = (d["runs"] or 0) - (d["skipped"] or 0)
+            used = max(1, ran)
+            d["success_rate"] = round(100 * (d["ok"] or 0) / used) if ran else None
+            # score: unique findings weigh triple, everything is per search the source actually ran;
+            # a source that was skipped in every search (no key, switched off) has no score and no rank
+            d["score"] = round(((d["items"] or 0) + 2 * (d["unique_items"] or 0)) / used, 1) if ran else None
             out.append(d)
-        out.sort(key=lambda d: (-d["score"], -(d["items"] or 0)))
-        for i, d in enumerate(out, 1):
-            d["rank"] = i
+        out.sort(key=lambda d: (d["score"] is None, -(d["score"] or 0), -(d["items"] or 0)))
+        for i, d in enumerate(x for x in out if x["score"] is not None):
+            d["rank"] = i + 1
         return out

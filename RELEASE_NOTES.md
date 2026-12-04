@@ -1,6 +1,29 @@
 # Release Notes — Veneto
 
-## v1.5.0 — 2026-12-04 (current)
+## v1.6.0 — 2026-12-04 (current)
+- **Google results, pasted (new source "Google results (pasted)").** Google blocks scripts, and Veneto never bypasses bot
+  detection, so the Search page now has an optional **Add Google results** box. It shows ready-made Google search links for
+  the typed domain (`site:domain -site:www.domain`, `site:*.domain`, "Who is <company> company?", social accounts,
+  other domains with the company name). You open them in your own browser, copy the whole results page and paste it;
+  any number of pages, up to 300,000 characters. Veneto never contacts google.com for this source. From the text:
+  host names under the domain become subdomains, the company's own Instagram/LinkedIn/X/Facebook/YouTube/TikTok pages
+  become social accounts (only handles containing the company name), other domains containing the company name become
+  secondary-domain leads that go through the normal validation, and the result snippets feed the business-segment
+  classifier. A live counter shows how many host names the pasted text contains.
+- **Google Knowledge Graph (new source, free key).** Google's official Knowledge Graph Search API answers "who is this
+  company?" with one request per search: organisation name, short description and a Wikipedia abstract, which also feed
+  the business segment. Only an entity whose official website is the primary domain, or whose name equals the domain label,
+  is used. The key goes in Settings → *Google Knowledge Graph API key*.
+- **Google Programmable Search API source removed.** Google closed the Custom Search JSON API to new customers and shuts it
+  down on 1 January 2027; it had been skipped in all 14 searches (no key). Its settings are gone. The scraping source
+  *Google search (site: dork)* stays, and is still blocked by Google's challenge page; switch it off on the Sources page if
+  you prefer.
+- **Ranking fix:** a source that was skipped in every search (no API key, switched off, nothing pasted) no longer gets a
+  score of 0 and the last rank. It shows "–" for rank, score and success, and is listed after the ranked sources.
+- **Host-name extraction fix (all sources):** a name such as `7me.iatec.com.br` was also read as the false subdomain
+  `7me.iatec.com` when searching iatec.com. A host name is now only taken when it really ends at the primary domain.
+
+## v1.5.0 — 2026-12-04
 - **"i" buttons on the Sources page.** Every column of the *Sources and ranking* table (#, On, Source, Category, Score,
   Found, Unique, Searches, Success, Avg time, Last status) has an **i** button with a short explanation of that source
   characteristic: how the rank and score are calculated (unique findings count triple), what each category and phase

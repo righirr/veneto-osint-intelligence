@@ -162,3 +162,16 @@ textarea.code { width: 100%; min-height: 220px; font-family: var(--font-mono); f
 .info-pop { position: fixed; z-index: 50; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 10px;
   padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 13px; line-height: 1.45; white-space: normal; text-align: left }
 .info-pop p { margin: 8px 0 0 } .info-pop .hpill { margin-right: 4px }
+
+/* v1.6.0: pasted Google results on the Search page */
+.gbox { max-width: 720px; margin-top: 14px; border: 1px solid var(--axis); border-radius: var(--radius-sm); padding: 8px 12px; background: var(--surface) }
+.gbox summary { cursor: pointer; font-weight: 600 }
+.gbox[open] summary { margin-bottom: 6px }
+.gbox p { margin: 0 0 10px; max-width: none }
+.gbox textarea { width: 100%; min-height: 96px; font-family: var(--mono, monospace); font-size: 12px; margin-top: 8px }
+.glinks { display: flex; flex-wrap: wrap; gap: 6px }
+.glink { display: inline-flex; flex-direction: column; padding: 5px 9px; border: 1px solid var(--axis); border-radius: var(--radius-sm);
+  font-family: var(--mono, monospace); font-size: 12px; text-decoration: none; max-width: 100% }
+.glink span { font-family: inherit; font-size: 11px; color: var(--ink-2); font-family: var(--sans, inherit) }
+.glink:hover { border-color: var(--info) }
+.gbox kbd { font-size: 11px; padding: 0 4px; border: 1px solid var(--axis); border-radius: 3px }

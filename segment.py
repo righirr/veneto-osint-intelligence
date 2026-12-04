@@ -42,8 +42,9 @@ def classify_segment(profile, hints):
         srcs = sorted({s for h in best for s in h[2]})
         return {"label": labels[0][:1].upper() + labels[0][1:], "confidence": "high", "method": "industry from " + ", ".join(srcs),
                 "also": labels[1:6], "sources": srcs, "description": profile.get("description", "")}
-    text = " ".join(str(profile.get(k, "")) for k in ("title", "description", "keywords", "og_description", "site_name"))
-    body = str(profile.get("text", ""))[:20000]
+    text = " ".join(str(profile.get(k, "")) for k in ("title", "description", "keywords", "og_description", "site_name",
+                                                       "kg_description", "kg_article"))
+    body = (str(profile.get("text", ""))[:20000] + " " + str(profile.get("google_text", ""))[:20000]).strip()
     t1 = net.strip_accents(text).lower()
     t2 = net.strip_accents(body).lower()
     scores = {}
@@ -65,6 +66,6 @@ def classify_segment(profile, hints):
     top, s = ranked[0]
     second = ranked[1][1] if len(ranked) > 1 else 0
     conf = "medium" if s >= 8 and s >= 1.5 * max(second, 1) else "low"
-    return {"label": top, "confidence": conf, "method": "keywords on the home page",
+    return {"label": top, "confidence": conf, "method": "keywords on the home page" + (" and Google" if profile.get("kg_article") or profile.get("google_text") else ""),
             "keywords": matched[top][:10], "also": [r[0] for r in ranked[1:4]],
-            "sources": ["website"], "description": profile.get("description", "")}
+            "sources": ["website"] + (["google-kg"] if profile.get("kg_article") or profile.get("kg_description") else []) + (["google-paste"] if profile.get("google_text") else []), "description": profile.get("description", "")}

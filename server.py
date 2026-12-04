@@ -31,7 +31,7 @@ import registry
 import report
 from store import Store, OUTPUT_KINDS, SECRET_KEYS, DEFAULT_SETTINGS, LIMITS
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 APP_DIR = Path(__file__).parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR / "data"))
 STATIC = APP_DIR / "static"
@@ -211,7 +211,10 @@ def normalize_domain(raw):
     return net.registrable(d)
 
 
-def start_search(raw_domain, user):
+GOOGLE_PASTE_MAX = 300_000      # characters of pasted Google results per search
+
+
+def start_search(raw_domain, user, google_paste=""):
     domain = normalize_domain(raw_domain)
     if not domain:
         return None, "That is not a valid domain name (example: company.com)."
@@ -223,6 +226,7 @@ def start_search(raw_domain, user):
         run_id = STORE.new_run(org["id"])
         settings = STORE.settings()
         settings["_data_dir"] = str(DATA_DIR)
+        settings["_google_paste"] = (google_paste or "")[:GOOGLE_PASTE_MAX]
         srcs, errors = load_sources()
         disabled = set(settings.get("disabled_sources", []))
         srcs = [s for s in srcs if s.id not in disabled]
@@ -419,6 +423,7 @@ def test_source(body):
     settings = STORE.settings()
     settings["_data_dir"] = str(DATA_DIR)
     settings["source_timeout"] = min(int(settings.get("source_timeout", 150)), 90)
+    settings["_google_paste"] = str(body.get("google_paste") or "")[:GOOGLE_PASTE_MAX]
     eng = engine_mod.Engine(domain, [s], settings, logger=applog)
     log.info(f"source test {s.id} on {domain}")
     eng.run_phase("discover")
@@ -557,7 +562,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        length = min(int(self.headers.get("Content-Length") or 0), 400_000)
+        length = min(int(self.headers.get("Content-Length") or 0), 1_500_000)
         raw = self.rfile.read(length).decode("utf-8", "replace")
         if path == "/logout":
             return self._redirect("/login", [self._cookie("", 0)])
@@ -594,7 +599,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api_post(self, path, body, user):
         if path == "/api/search":
-            rid, err = start_search(body.get("domain", ""), user)
+            rid, err = start_search(body.get("domain", ""), user, str(body.get("google_paste") or ""))
             return self._json({"error": err}, 409 if "running" in (err or "") else 400) if err else self._json({"run_id": rid})
         if path == "/api/cancel":
             a = ACTIVE.get(int(body.get("run_id", 0)))

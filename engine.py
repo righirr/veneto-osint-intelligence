@@ -97,7 +97,7 @@ class Ctx:
 
     def hosts_in(self, text):
         d = re.escape(self.domain)
-        found = re.findall(r"(?<![a-z0-9_-])((?:[a-z0-9_*](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)*" + d + r")(?![a-z0-9-])",
+        found = re.findall(r"(?<![a-z0-9_-])((?:[a-z0-9_*](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)*" + d + r")(?![a-z0-9-]|\.[a-z0-9])",
                            text.lower().replace("\\n", " ").replace("%2e", "."))
         return sorted({net.clean_host(h) for h in found})
 

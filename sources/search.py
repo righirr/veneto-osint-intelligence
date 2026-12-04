@@ -3,8 +3,9 @@ collect host names, excluding the names already found so each page surfaces new 
 
 Google, Bing and DuckDuckGo usually answer automated clients with a JavaScript or CAPTCHA
 challenge. Veneto never tries to solve or bypass those: the source stops and is marked
-"blocked". The Google Programmable Search JSON API (free key, 100 queries/day) is the
-reliable way to get Google results - add the key and engine id in Settings."""
+"blocked". For Google results, run the searches in your own browser and paste them on the
+Search page (sources/google.py, "Google results (pasted)"). The Google Custom Search JSON API is
+closed to new customers and shuts down on 1 January 2027, so Veneto no longer uses it."""
 import re
 import time
 import urllib.parse
@@ -84,29 +85,3 @@ def bing(ctx):
 def duckduckgo(ctx):
     _dork(ctx, "DuckDuckGo", lambda q, p: f"https://html.duckduckgo.com/html/?q={urllib.parse.quote(q)}&s={p * 30}",
           min(int(ctx.setting("search_pages", 5)), 3))
-
-
-@source(id="google-cse", name="Google Programmable Search API", category="search",
-        description="Official Google Custom Search JSON API: site:domain over up to N×10 results. Needs a free API key and engine id (cx).",
-        url="https://developers.google.com/custom-search/v1/overview", needs="google_cse_key",
-        cost="free key: 100 queries/day")
-def google_cse(ctx):
-    key, cx = ctx.setting("google_cse_key"), ctx.setting("google_cse_cx")
-    if not key or not cx:
-        raise ctx.Skipped("no Google API key / engine id (cx) in Settings")
-    found = set()
-    for page in range(int(ctx.setting("search_pages", 5))):
-        q = _query(ctx, found) if found else f"site:{ctx.domain}"
-        r = ctx.http(f"https://www.googleapis.com/customsearch/v1?key={key}&cx={cx}&num=10&start={page * 10 + 1}"
-                     f"&q={urllib.parse.quote(q)}", browser=False)
-        if r.status in (403, 429):
-            raise ctx.Blocked(f"HTTP {r.status}: {r.text[:120]}")
-        if not r.ok:
-            raise RuntimeError(r.error or f"HTTP {r.status}")
-        items = r.json().get("items", [])
-        hosts = {h for it in items for h in ctx.hosts_in(it.get("link", "") + " " + it.get("displayLink", ""))} - found
-        for h in hosts:
-            ctx.subdomain(h)
-        found |= hosts
-        if not items:
-            break

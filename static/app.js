@@ -73,6 +73,15 @@ async function viewSearch() {
       <input id="dom" name="domain" placeholder="company.com" aria-label="Primary domain" required spellcheck="false" ${running ? "disabled" : ""}>
       <button class="btn primary" type="submit" ${running ? "disabled" : ""}>Search</button>
     </form>
+    <details class="gbox" id="gbox"><summary>Add Google results <span class="muted small">(optional — you search, Veneto reads what you paste)</span></summary>
+      <p class="small ink2">Google blocks scripts, so Veneto never searches google.com itself. Open these searches in your browser,
+        select the whole results page (<kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>) and paste it below. Paste as many
+        result pages as you like, one after another. Host names under the domain become subdomains, the company's social pages
+        become social accounts, other domains with the company name become leads, and the snippets help the business segment.</p>
+      <div class="glinks" id="glinks"><span class="muted small">Type the domain above to get the search links.</span></div>
+      <textarea id="gp" rows="5" placeholder="Paste Google result pages here…" aria-label="Pasted Google results" ${running ? "disabled" : ""}></textarea>
+      <div class="small muted" id="gpc" aria-live="polite"></div>
+    </details>
     <div class="hint">${running ? `A search is running for <b>${esc(running.domain)}</b> — <a href="#/live/${running.run_id}">watch it</a>. One search at a time.`
       : "Passive only: no port scans, no vulnerability checks. Nothing runs until you press Search. A typical search takes 1–3 minutes."}</div>
     <div id="serr"></div>
@@ -93,7 +102,26 @@ async function viewSearch() {
             ${running && running.domain === o.domain ? "disabled title='A search for this organization is running'" : ""}>Delete</button></div></td></tr>`).join("")}
       </tbody></table></div>` : `<p class="empty">No organization yet. Results of every search are saved here for later.</p>`}
   </section>`;
-  $("#sf").onsubmit = async ev => { ev.preventDefault(); await go($("#dom").value); };
+  $("#sf").onsubmit = async ev => { ev.preventDefault(); await go($("#dom").value, $("#gp").value); };
+  const googleHelp = () => {
+    const dom = ($("#dom").value || "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split("/")[0];
+    const ok = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom);
+    const label = ok ? dom.split(".")[0] : "";
+    $("#glinks").innerHTML = ok ? [
+      [`site:${dom} -site:www.${dom}`, "subdomains"], [`site:*.${dom}`, "more subdomains"],
+      [`Who is ${label} company?`, "who is the company"], [`${label} linkedin OR instagram OR twitter`, "social accounts"],
+      [`"${label}" -site:${dom}`, "other domains"],
+    ].map(([q, what]) => `<a class="glink" href="https://www.google.com/search?q=${encodeURIComponent(q)}&num=100" target="_blank" rel="noopener noreferrer"
+      title="Opens Google in a new tab">${esc(q)}<span>${what}</span></a>`).join("")
+      : `<span class="muted small">Type the domain above to get the search links.</span>`;
+    const t = $("#gp").value;
+    if (!t.trim()) { $("#gpc").textContent = ""; return; }
+    const esc_ = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hosts = ok ? new Set((t.toLowerCase().match(new RegExp(`[a-z0-9_.-]*\\.${esc_(dom)}(?![a-z0-9-]|\\.[a-z0-9])`, "g")) || [])) : new Set();
+    $("#gpc").textContent = `${t.length.toLocaleString()} characters pasted${ok ? ` · ${hosts.size} host name(s) under ${dom}` : ""}` +
+      (t.length > 300000 ? " · only the first 300,000 characters are used" : "");
+  };
+  $("#dom").oninput = googleHelp; $("#gp").oninput = googleHelp;
   $$("[data-research]").forEach(b => b.onclick = () => go(b.dataset.research));
   const ci = $("#covinfo");
   if (ci) ci.onclick = ev => { ev.stopPropagation(); coverageInfo(ci); };
@@ -109,9 +137,9 @@ async function viewSearch() {
   if (of) of.oninput = () => $$("#ot tbody tr").forEach(tr => tr.hidden = !tr.dataset.q.includes(of.value.toLowerCase()));
   if (!running) $("#dom").focus();
 }
-async function go(domain) {
+async function go(domain, google_paste = "") {
   try {
-    const r = await api("/api/search", { domain });
+    const r = await api("/api/search", { domain, google_paste: google_paste.slice(0, 300000) });
     location.hash = `#/live/${r.run_id}`;
   } catch (e) {
     const box = $("#serr");
@@ -355,16 +383,17 @@ function countries(list) {
 
 // ── sources ────────────────────────────────────────────────────────────────────────
 const SRC_INFO = {
-  rank: ["#", `<b>Rank</b><p>Position in the all-time ranking, ordered by <i>Score</i>. A source with no finished search yet has no rank (–).</p>`],
+  rank: ["#", `<b>Rank</b><p>Position in the all-time ranking, ordered by <i>Score</i>. A source that has not run yet, or was skipped in
+    every search (switched off, no API key, nothing pasted), has no rank (–) and is listed at the end.</p>`],
   on: ["On", `<b>On / off</b><p>Whether the source is used. A switched-off source is skipped by the next searches; its history
     and ranking are kept. Switching does not run anything: sources only run inside a search you start.</p>`],
   source: ["Source", `<b>Source</b><p>Name and origin: <i>built-in</i>, <i>custom</i> (added without code) or <i>plugin</i> (a Python
     file). Below it: what the source gives, its cost or limits (free, daily quota, requests per search), whether it needs an API
     key and if that key is set, and a link to the service.</p>`],
   category: ["Category", `<b>Category and phase</b><p>The kind of data the source looks for:</p><p class="small">
-    <b>subdomains</b> host names (CT logs, passive DNS, archives) · <b>search</b> search-engine dorks · <b>dns</b> DNS records and
+    <b>subdomains</b> host names (CT logs, passive DNS, archives) · <b>search</b> search-engine dorks and pasted Google results · <b>dns</b> DNS records and
     zone transfer · <b>domains</b> other domains (TLD sweep) · <b>web</b> the company website · <b>registry</b> RDAP registration ·
-    <b>profile</b> Wikidata company profile · <b>ip</b> IP ownership, BGP, reverse DNS, reverse IP and Shodan</p>
+    <b>profile</b> Wikidata and Google Knowledge Graph company profile · <b>ip</b> IP ownership, BGP, reverse DNS, reverse IP and Shodan</p>
     <p>The <i>phase</i> says when it runs: <b>discover</b> first, from the primary domain only; <b>ip</b> and <b>ip2</b> later,
     on the IPs the search resolved.</p>`],
   score: ["Score", `<b>Score</b><p>Average results per search the source actually ran: (found + 2 × unique) ÷ searches, leaving
@@ -399,7 +428,7 @@ async function viewSources() {
       <td>${esc(s.category)}<div class="muted small">phase ${esc(s.phase)}</div></td>
       <td style="min-width:90px">${r.score != null ? `<div class="rank-bar"><i style="width:${100 * r.score / maxScore}%"></i></div><span class="small">${r.score}</span>` : "–"}</td>
       <td class="num">${r.items ?? "–"}</td><td class="num">${r.unique_items ?? "–"}</td><td class="num">${r.runs ?? 0}</td>
-      <td class="num">${r.runs ? r.success_rate + "%" : "–"}</td><td class="num">${r.avg_seconds != null ? r.avg_seconds + " s" : "–"}</td>
+      <td class="num">${r.success_rate != null ? r.success_rate + "%" : "–"}</td><td class="num">${r.avg_seconds != null ? r.avg_seconds + " s" : "–"}</td>
       <td>${r.last_status ? st(r.last_status) : ""}<div class="small muted">${esc(r.last_message || "")}</div></td>
       <td>${s.phase === "discover" ? `<button class="btn small" data-test="${esc(s.id)}">Test</button>` : ""}
         ${s.origin === "custom" ? `<button class="btn ghost small" data-delc="${esc(s.id)}">Remove</button>` : ""}
@@ -476,12 +505,11 @@ const SETTINGS = [
   ["API keys", [
     ["shodan_api_key", "Shodan API key", "secret", "Used by the Shodan source. The free 'oss' plan works through facet counts (no query credits). /dns/domain needs a membership; a refusal is remembered for 24 h."],
     ["shodan_max_calls", "Shodan calls per search", "number", "Hard cap per search: 1 = host-name facets, 2 = + the company's own organisation, 3 = + /dns/domain (paid plans). 0 turns Shodan off."],
-    ["google_cse_key", "Google Programmable Search API key", "secret", "Free at developers.google.com/custom-search (100 queries/day). The reliable way to get Google site: results."],
-    ["google_cse_cx", "Google search engine id (cx)", "text", "The engine must search the entire web."],
+    ["google_kg_key", "Google Knowledge Graph API key", "secret", "Free: in Google Cloud Console create a project, enable the Knowledge Graph Search API and create an API key (restrict it to that API). One request per search answers \"who is this company?\". For Google site: results, paste them on the Search page (Add Google results)."],
     ["otx_api_key", "AlienVault OTX API key", "secret", "Optional; without it OTX often answers HTTP 429."],
     ["urlscan_api_key", "urlscan.io API key", "secret", "Optional; raises the search limits."]]],
   ["Search behaviour", [
-    ["search_pages", "Search-engine pages", "number", "How many result pages Google/Bing/DuckDuckGo/CSE read (the brief asks for 5)."],
+    ["search_pages", "Search-engine pages", "number", "How many result pages the Google/Bing/DuckDuckGo dork sources try to read (the brief asks for 5)."],
     ["bruteforce", "DNS brute force", "select:off,small,medium", "small ≈ 240 names, medium ≈ 420 names."],
     ["tld_sweep", "TLD sweep", "bool", "Check brand.<tld> for ~55 TLDs as secondary-domain leads."],
     ["tlds", "TLD list", "text", "Space-separated; empty = built-in list."],
@@ -521,7 +549,7 @@ async function viewSettings() {
 // ── about ───────────────────────────────────────────────────────────────────────────
 const TECH = ["Python 3 · standard library only", "http.server (threaded)", "SQLite (WAL)", "dig / dnsutils", "whois", "RDAP",
   "Certificate Transparency (crt.sh, Cert Spotter)", "Passive DNS (HackerTarget, OTX, Anubis, RapidDNS)", "Wayback CDX", "Common Crawl", "urlscan.io",
-  "RIPEstat BGP API", "ip-api.com", "Shodan API (free facet counts) + InternetDB", "Wikidata SPARQL", "Search-engine dorking", "Hand-written PDF 1.4 writer", "Collection and analysis health score",
+  "RIPEstat BGP API", "ip-api.com", "Shodan API (free facet counts) + InternetDB", "Wikidata SPARQL", "Google Knowledge Graph API", "Pasted Google results (no scraping)", "Search-engine dorking", "Hand-written PDF 1.4 writer", "Collection and analysis health score",
   "Vanilla JS SPA", "Look & Feel kit (6 looks)", "PBKDF2 + HMAC sessions", "Strict CSP", "Docker Compose"];
 async function viewAbout() {
   const a = await api("/api/about");

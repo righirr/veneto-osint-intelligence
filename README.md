@@ -40,6 +40,9 @@ installed. Without it, DNS falls back to DNS-over-HTTPS (dns.google).
 ## Using it
 - **Search:** type `company.com` (a URL or subdomain is reduced to the registrable domain). The live page shows each phase,
   every source's status and the activity log. *Stop search* keeps what was found so far.
+- **Add Google results (optional):** under the search box. It gives Google search links for the domain (`site:`, "Who is
+  … company?", social accounts, other domains). Open them in your browser, copy each whole results page and paste it into
+  the box before pressing *Search*. Veneto reads only the pasted text and never contacts google.com.
 - **Collection and analysis health:** a 0–100 score of how complete the report is, shown next to the primary domain on the
   organization page, on the first page of both exports and in the organizations table as **Coverage** (see below). The
   **i** button next to the Coverage header explains it: the amount of information collected, and what each colour means.
@@ -104,7 +107,8 @@ Colours: **green ≥ 70** (a lot was found and compiled), **amber 40–69** (par
 | Anubis-DB, RapidDNS | Subdomain databases | no |
 | Wayback Machine CDX, Common Crawl | Hosts in archived URLs | no |
 | Google, Bing, DuckDuckGo (site: dork, Sublist3r style) | Hosts in result links, up to N pages | no |
-| Google Programmable Search API | The reliable way to get Google results | yes (free, 100/day) |
+| Google results (pasted) | You run the Google searches in your browser and paste the results; subdomains, social accounts, leads, segment text | no |
+| Google Knowledge Graph | "Who is the company?": name, description, Wikipedia abstract (segment) | yes (free) |
 | DNS records (dig) | NS/MX/SOA/TXT/SPF/DMARC/CAA; SPF ip4/ip6 → IP blocks | no |
 | Zone transfer (AXFR) | Everything, if a server is misconfigured | no |
 | DNS brute force | ~240 or ~420 common names, with wildcard detection | no |
@@ -148,8 +152,9 @@ login hash, initial password, logs, plugins, custom sources) are in `.gitignore`
 
 ## Known limitations
 - **Search engines block scripts.** Google answers with a JavaScript wall, DuckDuckGo with HTTP 202 and Bing often returns only
-  a few results. Veneto never solves or bypasses CAPTCHAs; the source is marked *blocked*. Add a free Google Programmable Search
-  key in Settings for real Google results.
+  a few results. Veneto never solves or bypasses CAPTCHAs; the source is marked *blocked*. For Google results use **Add Google
+  results** on the Search page: you search in your own browser and paste the result pages. (The Google Custom Search JSON API
+  is closed to new customers and shuts down on 1 January 2027, so Veneto no longer has that source.)
 - **The free Shodan key (plan "oss") has 0 query credits.** `/shodan/host/search`, `/dns/*` and the `ip`/`net` facets need a
   membership. Veneto uses only `/shodan/host/count` with facets, which is free on every plan: 1–2 calls per search (setting
   *Shodan calls per search*, default 3; the third is `/dns/domain`, skipped for 24 h after the plan refuses it).
