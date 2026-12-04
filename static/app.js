@@ -275,11 +275,7 @@ async function viewOrg(domain, mode, runId) {
 }
 // ── collection and analysis health ──────────────────────────────────────────────────
 function coverageInfo(btn) {
-  const old = $("#covpop");
-  if (old) { old.remove(); btn.setAttribute("aria-expanded", "false"); return; }
-  const p = document.createElement("div");
-  p.id = "covpop"; p.className = "info-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Coverage");
-  p.innerHTML = `<b>Coverage: the amount of information collected</b>
+  infoPop(btn, "covpop", "Coverage", `<b>Coverage: the amount of information collected</b>
     <p>A 0–100 score (the <i>collection and analysis health</i>) of how complete the latest search's report is: secondary
       domains, subdomains, external IP blocks, social networks, countries, brands, business segment, main web page and
       organization name. Each item earns points when it was found; finding everything scores 90–100.</p>
@@ -287,21 +283,37 @@ function coverageInfo(btn) {
       <span class="hpill amber">40–69</span> part of the picture is missing<br>
       <span class="hpill red">&lt; 40</span> almost nothing was collected</p>
     <p class="muted small">Open an organization to see which items are missing. A low score usually means the company has a small
-      public footprint, or that free sources were blocked or out of quota during the search.</p>`;
+      public footprint, or that free sources were blocked or out of quota during the search.</p>`);
+}
+// one explanation popup at a time, next to its "i" button; closes on Esc, a click outside, scroll or the button again
+let closeInfo = null;
+function infoPop(btn, id, label, html) {
+  const same = $("#" + id);
+  if (closeInfo) closeInfo();
+  if (same) return;
+  const p = document.createElement("div");
+  p.id = id; p.className = "info-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", label);
+  p.innerHTML = html;
   document.body.appendChild(p);
   const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 32);
   p.style.width = w + "px";
-  p.style.left = Math.max(16, Math.min(r.right - w, innerWidth - w - 16)) + "px";
+  p.style.left = Math.max(16, Math.min(r.right - w / 2, innerWidth - w - 16)) + "px";
   p.style.top = (r.bottom + 8) + "px";
   btn.setAttribute("aria-expanded", "true");
+  const events = ["click", "keydown", "scroll", "hashchange"];
+  const done = refocus => {
+    p.remove(); btn.setAttribute("aria-expanded", "false");
+    events.forEach(t => window.removeEventListener(t, close, true));
+    closeInfo = null;
+    if (refocus) btn.focus();
+  };
   const close = ev => {
     if (ev.type === "keydown" && ev.key !== "Escape") return;
-    if (ev.type === "click" && p.contains(ev.target)) return;
-    p.remove(); btn.setAttribute("aria-expanded", "false");
-    ["click", "keydown", "scroll", "hashchange"].forEach(t => window.removeEventListener(t, close, true));
-    if (ev.type === "keydown") btn.focus();
+    if (ev.type === "click" && (p.contains(ev.target) || btn.contains(ev.target))) return;
+    done(ev.type === "keydown");
   };
-  ["click", "keydown", "scroll", "hashchange"].forEach(t => window.addEventListener(t, close, true));
+  events.forEach(t => window.addEventListener(t, close, true));
+  closeInfo = () => done(false);
 }
 function healthBand(n) { return n >= 70 ? "green" : n >= 40 ? "amber" : "red"; }
 function healthCard(h) {
@@ -316,7 +328,9 @@ function healthCard(h) {
   </div>`;
 }
 function table(heads, rows, id) {
-  return `<div class="tbl-wrap"><table ${id ? `id="${id}"` : ""}><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  const th = h => typeof h === "string" ? `<th>${esc(h)}</th>`
+    : `<th>${esc(h.h)} <button type="button" class="info-btn" data-info="${esc(h.key)}" aria-label="What is ${esc(h.h)}?" aria-expanded="false">i</button></th>`;
+  return `<div class="tbl-wrap"><table ${id ? `id="${id}"` : ""}><thead><tr>${heads.map(th).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 function netTable(list) {
   return table(["Block", "Type", "Owner / registrant", "ASN", "CC", "IPs", "Why", "Found by"], list.map(b => `<tr>
@@ -340,6 +354,36 @@ function countries(list) {
 }
 
 // ── sources ────────────────────────────────────────────────────────────────────────
+const SRC_INFO = {
+  rank: ["#", `<b>Rank</b><p>Position in the all-time ranking, ordered by <i>Score</i>. A source with no finished search yet has no rank (–).</p>`],
+  on: ["On", `<b>On / off</b><p>Whether the source is used. A switched-off source is skipped by the next searches; its history
+    and ranking are kept. Switching does not run anything: sources only run inside a search you start.</p>`],
+  source: ["Source", `<b>Source</b><p>Name and origin: <i>built-in</i>, <i>custom</i> (added without code) or <i>plugin</i> (a Python
+    file). Below it: what the source gives, its cost or limits (free, daily quota, requests per search), whether it needs an API
+    key and if that key is set, and a link to the service.</p>`],
+  category: ["Category", `<b>Category and phase</b><p>The kind of data the source looks for:</p><p class="small">
+    <b>subdomains</b> host names (CT logs, passive DNS, archives) · <b>search</b> search-engine dorks · <b>dns</b> DNS records and
+    zone transfer · <b>domains</b> other domains (TLD sweep) · <b>web</b> the company website · <b>registry</b> RDAP registration ·
+    <b>profile</b> Wikidata company profile · <b>ip</b> IP ownership, BGP, reverse DNS, reverse IP and Shodan</p>
+    <p>The <i>phase</i> says when it runs: <b>discover</b> first, from the primary domain only; <b>ip</b> and <b>ip2</b> later,
+    on the IPs the search resolved.</p>`],
+  score: ["Score", `<b>Score</b><p>Average results per search the source actually ran: (found + 2 × unique) ÷ searches, leaving
+    out searches where it was skipped. Unique findings count triple, because no other source returned them. The bar compares
+    it with the best source.</p>`],
+  found: ["Found", `<b>Found</b><p>Total findings (host names, domains, IP blocks, accounts…) the source returned in all finished
+    searches, including those other sources also found.</p>`],
+  unique: ["Unique", `<b>Unique</b><p>Findings that only this source returned. A source with many unique findings is hard to replace,
+    even if its total is small.</p>`],
+  searches: ["Searches", `<b>Searches</b><p>How many finished (or stopped) searches included this source, skipped ones included.</p>`],
+  success: ["Success", `<b>Success rate</b><p>Share of the searches it actually ran in which it answered <i>ok</i>. Blocked, error and
+    timeout count as failures; skipped (switched off, no API key, nothing to check) is left out.</p>`],
+  avg: ["Avg time", `<b>Average time</b><p>Mean seconds the source took per search, skipped runs left out. In the discover phase each
+    source has a 150 s limit; slow sources make the whole search slower.</p>`],
+  last: ["Last status", `<b>Last status</b><p>The result in the most recent search:</p><p class="small"><b>ok</b> answered (even with
+    0 results) · <b>blocked</b> refused by the service (CAPTCHA, quota, rate limit) · <b>error</b> unexpected failure ·
+    <b>timeout</b> no answer in time, results discarded · <b>skipped</b> not run (off, missing key, nothing to check)</p>
+    <p>The line below gives the service's message.</p>`],
+};
 async function viewSources() {
   const d = await api("/api/sources");
   const maxScore = Math.max(1, ...d.sources.map(s => s.ranking?.score || 0));
@@ -347,7 +391,7 @@ async function viewSources() {
   <section class="card"><div class="card-h"><h2>Sources and ranking<span class="count">${d.sources.length}</span></h2>
     <div class="tools muted small">Ranked by results per search (unique findings count triple). New sources are used by the next search.</div></div>
     ${d.errors.length ? `<div class="err-box">Not loaded: ${d.errors.map(e => `<b>${esc(e.file)}</b> <pre class="mono small">${esc(e.error)}</pre>`).join("")}</div>` : ""}
-    ${table(["#", "On", "Source", "Category", "Score", "Found", "Unique", "Searches", "Success", "Avg time", "Last status", ""], d.sources.map(s => { const r = s.ranking || {};
+    ${table([...Object.entries(SRC_INFO).map(([key, [h]]) => ({ h, key })), ""], d.sources.map(s => { const r = s.ranking || {};
       return `<tr><td class="num">${r.rank ?? "–"}</td>
       <td><label class="switch" title="${s.enabled ? "Used in searches" : "Not used"}"><input type="checkbox" data-tog="${esc(s.id)}" ${s.enabled ? "checked" : ""} aria-label="Use ${esc(s.name)}"><span></span></label></td>
       <td><b>${esc(s.name)}</b> <span class="muted small">${esc(s.origin)}${s.file ? " · " + esc(s.file) : ""}</span><div class="small ink2">${esc(s.description)}</div>
@@ -382,6 +426,7 @@ async function viewSources() {
         <div class="row"><button class="btn primary" type="submit">Install plugin</button><span class="small muted">Checked and loaded before it is saved. Plugins run with the app's permissions — install only code you trust.</span></div>
       </form></section>
   </div>`;
+  $$("[data-info]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const [h, html] = SRC_INFO[b.dataset.info]; infoPop(b, "srcinfo-" + b.dataset.info, h, html); });
   $$("[data-tog]").forEach(i => i.onchange = async () => { await api("/api/sources/toggle", { id: i.dataset.tog, enabled: i.checked }); toast(`${i.checked ? "Enabled" : "Disabled"} for next searches`); });
   $$("[data-delc]").forEach(b => b.onclick = async () => { if (confirm("Remove this source?")) { await api("/api/sources/custom/delete", { id: b.dataset.delc }); viewSources(); } });
   $$("[data-delp]").forEach(b => b.onclick = async () => { if (confirm(`Delete plugin ${b.dataset.delp}?`)) { await api("/api/sources/plugin/delete", { filename: b.dataset.delp }); viewSources(); } });

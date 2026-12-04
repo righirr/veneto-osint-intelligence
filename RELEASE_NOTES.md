@@ -1,6 +1,15 @@
 # Release Notes — Veneto
 
-## v1.4.0 — 2026-12-04 (current)
+## v1.5.0 — 2026-12-04 (current)
+- **"i" buttons on the Sources page.** Every column of the *Sources and ranking* table (#, On, Source, Category, Score,
+  Found, Unique, Searches, Success, Avg time, Last status) has an **i** button with a short explanation of that source
+  characteristic: how the rank and score are calculated (unique findings count triple), what each category and phase
+  (discover / ip / ip2) means, how the success rate treats blocked, error, timeout and skipped runs, the 150 s time limit,
+  and what each status means.
+- The popups share one component with the Coverage button: one popup at a time, closed with Esc, a click outside, scrolling,
+  or the button again.
+
+## v1.4.0 — 2026-12-04
 - **"Health" column renamed "Coverage"** in the *Saved organizations* table: it measures the amount of information
   collected, not the state of the system. The score and its colours are unchanged; the organization page and the exports keep
   the full name, *collection and analysis health*.

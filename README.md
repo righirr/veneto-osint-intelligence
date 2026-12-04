@@ -55,6 +55,8 @@ installed. Without it, DNS falls back to DNS-over-HTTPS (dns.google).
 - **Export TXT / PDF:** the same report model in both. The TXT is plain lists you can paste into FortiRecon.
 - **Sources:** the all-time **ranking** with an on/off switch per source, a *Test* button, a form to **add a source without code**
   (URL template + optional regex) and a box to **install a Python plugin**. New sources are used by the next search; no restart is needed.
+  Every column of the ranking table has an **i** button that explains it (rank and score formula, category and phase,
+  success rate, average time, status values).
 - **Settings:** API keys, search-engine pages, brute-force size, TLD sweep, timeouts and caps.
 - **About:** version, technologies, how it works, release notes and the application log (`data/veneto.log`).
 

@@ -31,7 +31,7 @@ import registry
 import report
 from store import Store, OUTPUT_KINDS, SECRET_KEYS, DEFAULT_SETTINGS, LIMITS
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 APP_DIR = Path(__file__).parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR / "data"))
 STATIC = APP_DIR / "static"
