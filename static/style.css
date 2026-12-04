@@ -147,3 +147,9 @@ textarea.code { width: 100%; min-height: 220px; font-family: var(--font-mono); f
 .health-items li span:first-child { flex: 1 }
 .hpill { display: inline-block; min-width: 30px; text-align: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600;
   color: #fff; background: var(--good); font-family: inherit } .hpill.amber { background: var(--warning); color: #1d1d1d } .hpill.red { background: var(--critical) }
+
+/* row actions: Search again + Delete (v1.3.0) */
+.row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; flex-wrap: nowrap }
+.btn.danger { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 45%, transparent) }
+.btn.danger:hover:not(:disabled) { background: var(--critical); color: #fff; border-color: var(--critical) }
+@media (max-width: 1100px) { .row-actions { flex-direction: column; align-items: stretch } .row-actions .btn { padding-block: 4px } }

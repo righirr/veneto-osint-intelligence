@@ -1,6 +1,15 @@
 # Release Notes — Veneto
 
-## v1.2.0 — 2026-12-03 (current)
+## v1.3.0 — 2026-12-04 (current)
+- **Delete button on every saved organization.** The *Saved organizations* table now has **Delete** next to
+  *Search again*. After a confirmation that names the domain and the number of saved searches, it permanently removes the
+  organization and every search of it from the SQLite database (findings, source statistics, search logs) and from the list.
+  It's disabled, and refused by the server, while a search for that organization is running.
+- Searching a deleted domain again creates a new organization, so the search is reported as its **first search** with no
+  NEW badges.
+- Deleted searches no longer count in the all-time source ranking, because their source statistics are removed too.
+
+## v1.2.0 — 2026-12-03
 - **Shodan now contributes to every search with the free key.** Until now the Shodan source only called `/dns/domain`,
   which the free "oss" plan refuses, so it was blocked or skipped in all 11 searches made so far and found nothing. The key
   itself is valid (`/api-info`: plan "oss", 0 query credits). The source was rewritten around `/shodan/host/count` with

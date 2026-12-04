@@ -88,11 +88,21 @@ async function viewSearch() {
         <td class="num">${o.counts.secondary ?? "-"}</td><td class="num">${o.counts.subdomains ?? "-"}</td>
         <td class="num">${o.counts.netblocks ?? "-"}</td><td class="num">${o.counts.countries ?? "-"}</td>
         <td class="num">${o.counts.health != null ? `<span class="hpill ${healthBand(o.counts.health)}">${o.counts.health}</span>` : `<span class="muted" title="Not scored yet">-</span>`}</td>
-        <td class="num"><button class="btn" data-research="${esc(o.domain)}" ${running ? "disabled" : ""}>Search again</button></td></tr>`).join("")}
+        <td class="num"><div class="row-actions"><button class="btn" data-research="${esc(o.domain)}" ${running ? "disabled" : ""}>Search again</button>
+          <button class="btn danger" data-del="${esc(o.domain)}" data-runs="${o.runs}" aria-label="Delete ${esc(o.domain)}"
+            ${running && running.domain === o.domain ? "disabled title='A search for this organization is running'" : ""}>Delete</button></div></td></tr>`).join("")}
       </tbody></table></div>` : `<p class="empty">No organization yet. Results of every search are saved here for later.</p>`}
   </section>`;
   $("#sf").onsubmit = async ev => { ev.preventDefault(); await go($("#dom").value); };
   $$("[data-research]").forEach(b => b.onclick = () => go(b.dataset.research));
+  $$("[data-del]").forEach(b => b.onclick = async () => {
+    const d = b.dataset.del, n = b.dataset.runs;
+    if (!confirm(`Delete ${d}?\n\nThis permanently removes the organization and all ${n} saved search(es) from the database: ` +
+      `findings, source statistics and logs. It cannot be undone. A new search for ${d} will be its first search.`)) return;
+    b.disabled = true;
+    try { await api("/api/org/delete", { domain: d }); toast(`${d} deleted`); await viewSearch(); }
+    catch (e) { b.disabled = false; toast(e.message); }
+  });
   const of = $("#of");
   if (of) of.oninput = () => $$("#ot tbody tr").forEach(tr => tr.hidden = !tr.dataset.q.includes(of.value.toLowerCase()));
   if (!running) $("#dom").focus();

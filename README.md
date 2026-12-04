@@ -47,6 +47,10 @@ installed. Without it, DNS falls back to DNS-over-HTTPS (dns.google).
   supporting DNS/registration evidence and the search log.
 - **Search again:** each search is stored separately. Findings that weren't in the previous search get a **NEW** badge. The
   *Results from* selector switches between searches, or to **All searches (merged)**.
+- **Delete:** every row of *Saved organizations* has a **Delete** button (the organization page has one too). After a
+  confirmation it removes the organization and all its searches from the database: findings, source statistics and logs.
+  It can't be undone, and it's refused while a search for that organization is running. Searching the domain again starts
+  over as its first search. The deleted searches also leave the all-time source ranking.
 - **Export TXT / PDF:** the same report model in both. The TXT is plain lists you can paste into FortiRecon.
 - **Sources:** the all-time **ranking** with an on/off switch per source, a *Test* button, a form to **add a source without code**
   (URL template + optional regex) and a box to **install a Python plugin**. New sources are used by the next search; no restart is needed.
